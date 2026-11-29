@@ -13090,7 +13090,7 @@ async function runSetupStep(env, overrides = {}) {
 	let localOverride = await readLocalImageOverride(env, log), { imageRef, pullPolicy } = localOverride ?? await resolveVerifiedImage({
 		actionRef,
 		actionRepo,
-		actionVersion: "4.4.3",
+		actionVersion: "4.5.0-rc1",
 		proxyEngine
 	}, {
 		verifyImageDigestOrThrow,
