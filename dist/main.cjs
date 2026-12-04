@@ -9,23 +9,10 @@ var __create = Object.create, __defProp = Object.defineProperty, __getOwnPropDes
 	value: mod,
 	enumerable: !0
 }) : target, mod));
-let node_fs = require("node:fs"), node_url = require("node:url"), node_child_process = require("node:child_process"), os = require("os");
-os = __toESM(os, 1);
-let crypto$1 = require("crypto");
-crypto$1 = __toESM(crypto$1, 1);
-let fs = require("fs");
-fs = __toESM(fs, 1);
-let path = require("path");
-path = __toESM(path, 1);
-let events = require("events");
-events = __toESM(events, 1);
-let node_crypto = require("node:crypto"), child_process = require("child_process");
-child_process = __toESM(child_process, 1), require("timers");
-let node_path = require("node:path");
-node_path = __toESM(node_path, 1);
-let node_os = require("node:os");
-node_os = __toESM(node_os, 1);
-let node_fs_promises = require("node:fs/promises");
+let node_fs = require("node:fs"), node_url = require("node:url"), node_child_process = require("node:child_process"), os = require("os"), crypto$1 = require("crypto"), fs = require("fs"), events = require("events"), child_process = require("child_process"), path = require("path");
+require("timers");
+let node_path = require("node:path"), node_crypto = require("node:crypto"), node_os = require("node:os"), node_fs_promises = require("node:fs/promises");
+os = __toESM(os, 1), crypto$1 = __toESM(crypto$1, 1), fs = __toESM(fs, 1), events = __toESM(events, 1), child_process = __toESM(child_process, 1), path = __toESM(path, 1), node_path = __toESM(node_path, 1), node_os = __toESM(node_os, 1);
 // src/core/lib/errors.ts
 var ActionError = class extends Error {
 	code;
@@ -634,7 +621,7 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		return !1;
 	}
-	function isNode(node) {
+	exports.ALIAS = ALIAS, exports.DOC = DOC, exports.MAP = MAP, exports.NODE_TYPE = NODE_TYPE, exports.PAIR = PAIR, exports.SCALAR = SCALAR, exports.SEQ = SEQ, exports.hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor, exports.isAlias = isAlias, exports.isCollection = isCollection, exports.isDocument = isDocument, exports.isMap = isMap, exports.isNode = function(node) {
 		if (node && typeof node == "object") switch (node[NODE_TYPE]) {
 			case ALIAS:
 			case MAP:
@@ -642,8 +629,7 @@ var require_identity = __commonJSMin(((exports) => {
 			case SEQ: return !0;
 		}
 		return !1;
-	}
-	exports.ALIAS = ALIAS, exports.DOC = DOC, exports.MAP = MAP, exports.NODE_TYPE = NODE_TYPE, exports.PAIR = PAIR, exports.SCALAR = SCALAR, exports.SEQ = SEQ, exports.hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor, exports.isAlias = isAlias, exports.isCollection = isCollection, exports.isDocument = isDocument, exports.isMap = isMap, exports.isNode = isNode, exports.isPair = isPair, exports.isScalar = isScalar, exports.isSeq = isSeq;
+	}, exports.isPair = isPair, exports.isScalar = isScalar, exports.isSeq = isSeq;
 })), require_visit = __commonJSMin(((exports) => {
 	var identity = require_identity();
 	let BREAK = Symbol("break visit"), SKIP = Symbol("skip children"), REMOVE = Symbol("remove node");
@@ -833,13 +819,6 @@ var require_identity = __commonJSMin(((exports) => {
 	}, Directives.defaultTags = { "!!": "tag:yaml.org,2002:" }, exports.Directives = Directives;
 })), require_anchors = __commonJSMin(((exports) => {
 	var identity = require_identity(), visit = require_visit();
-	function anchorIsValid(anchor) {
-		if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
-			let msg = `Anchor must not contain whitespace or control characters: ${JSON.stringify(anchor)}`;
-			throw Error(msg);
-		}
-		return !0;
-	}
 	function anchorNames(root) {
 		let anchors = new Set();
 		return visit.visit(root, { Value(_key, node) {
@@ -852,7 +831,13 @@ var require_identity = __commonJSMin(((exports) => {
 			if (!exclude.has(name)) return name;
 		}
 	}
-	function createNodeAnchors(doc, prefix) {
+	exports.anchorIsValid = function(anchor) {
+		if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
+			let msg = `Anchor must not contain whitespace or control characters: ${JSON.stringify(anchor)}`;
+			throw Error(msg);
+		}
+		return !0;
+	}, exports.anchorNames = anchorNames, exports.createNodeAnchors = function(doc, prefix) {
 		let aliasObjects = [], sourceObjects = new Map(), prevAnchors = null;
 		return {
 			onAnchor: (source) => {
@@ -872,8 +857,7 @@ var require_identity = __commonJSMin(((exports) => {
 			},
 			sourceObjects
 		};
-	}
-	exports.anchorIsValid = anchorIsValid, exports.anchorNames = anchorNames, exports.createNodeAnchors = createNodeAnchors, exports.findNewAnchor = findNewAnchor;
+	}, exports.findNewAnchor = findNewAnchor;
 })), require_applyReviver = __commonJSMin(((exports) => {
 	function applyReviver(reviver, obj, key, val) {
 		if (val && typeof val == "object") {
@@ -1032,7 +1016,7 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		return tags.find((t) => t.identify?.(value) && !t.format);
 	}
-	function createNode(value, tagName, ctx) {
+	exports.createNode = function(value, tagName, ctx) {
 		if (identity.isDocument(value) && (value = value.contents), identity.isNode(value)) return value;
 		if (identity.isPair(value)) {
 			let map = ctx.schema[identity.MAP].createNode?.(ctx.schema, null, ctx);
@@ -1059,8 +1043,7 @@ var require_identity = __commonJSMin(((exports) => {
 		onTagObj && (onTagObj(tagObj), delete ctx.onTagObj);
 		let node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value, ctx) : typeof tagObj?.nodeClass?.from == "function" ? tagObj.nodeClass.from(ctx.schema, value, ctx) : new Scalar.Scalar(value);
 		return tagName ? node.tag = tagName : tagObj.default || (node.tag = tagObj.tag), ref && (ref.node = node), node;
-	}
-	exports.createNode = createNode;
+	};
 })), require_Collection = __commonJSMin(((exports) => {
 	var createNode = require_createNode(), identity = require_identity(), Node = require_Node();
 	function collectionFromPath(schema, path, value) {
@@ -1148,7 +1131,18 @@ var require_identity = __commonJSMin(((exports) => {
 	exports.indentComment = indentComment, exports.lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment, exports.stringifyComment = stringifyComment;
 })), require_foldFlowLines = __commonJSMin(((exports) => {
 	let FOLD_BLOCK = "block", FOLD_QUOTED = "quoted";
-	function foldFlowLines(text, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
+	function consumeMoreIndentedLines(text, i, indent) {
+		let end = i, start = i + 1, ch = text[start];
+		for (; ch === " " || ch === "	";) if (i < start + indent) ch = text[++i];
+		else {
+			do
+				ch = text[++i];
+			while (ch && ch !== "\n");
+			end = i, start = i + 1, ch = text[start];
+		}
+		return end;
+	}
+	exports.FOLD_BLOCK = FOLD_BLOCK, exports.FOLD_FLOW = "flow", exports.FOLD_QUOTED = FOLD_QUOTED, exports.foldFlowLines = function(text, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
 		if (!lineWidth || lineWidth < 0) return text;
 		lineWidth < minContentWidth && (minContentWidth = 0);
 		let endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
@@ -1199,19 +1193,7 @@ var require_identity = __commonJSMin(((exports) => {
 			fold === 0 ? res = `\n${indent}${text.slice(0, end)}` : (mode === FOLD_QUOTED && escapedFolds[fold] && (res += `${text[fold]}\\`), res += `\n${indent}${text.slice(fold + 1, end)}`);
 		}
 		return res;
-	}
-	function consumeMoreIndentedLines(text, i, indent) {
-		let end = i, start = i + 1, ch = text[start];
-		for (; ch === " " || ch === "	";) if (i < start + indent) ch = text[++i];
-		else {
-			do
-				ch = text[++i];
-			while (ch && ch !== "\n");
-			end = i, start = i + 1, ch = text[start];
-		}
-		return end;
-	}
-	exports.FOLD_BLOCK = FOLD_BLOCK, exports.FOLD_FLOW = "flow", exports.FOLD_QUOTED = FOLD_QUOTED, exports.foldFlowLines = foldFlowLines;
+	};
 })), require_stringifyString = __commonJSMin(((exports) => {
 	var Scalar = require_Scalar(), foldFlowLines = require_foldFlowLines();
 	let getFoldOptions = (ctx, isBlock) => ({
@@ -1347,7 +1329,7 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, !1));
 	}
-	function stringifyString(item, ctx, onComment, onChompKeep) {
+	exports.stringifyString = function(item, ctx, onComment, onChompKeep) {
 		let { implicitKey, inFlow } = ctx, ss = typeof item.value == "string" ? item : Object.assign({}, item, { value: String(item.value) }), { type } = item;
 		type !== Scalar.Scalar.QUOTE_DOUBLE && /[\x00-\x08\x0b-\x1f\x7f-\x9f\u{D800}-\u{DFFF}]/u.test(ss.value) && (type = Scalar.Scalar.QUOTE_DOUBLE);
 		let _stringify = (_type) => {
@@ -1365,11 +1347,38 @@ var require_identity = __commonJSMin(((exports) => {
 			if (res = _stringify(t), res === null) throw Error(`Unsupported default string type ${t}`);
 		}
 		return res;
-	}
-	exports.stringifyString = stringifyString;
+	};
 })), require_stringify = __commonJSMin(((exports) => {
 	var anchors = require_anchors(), identity = require_identity(), stringifyComment = require_stringifyComment(), stringifyString = require_stringifyString();
-	function createStringifyContext(doc, options) {
+	function getTagObject(tags, item) {
+		if (item.tag) {
+			let match = tags.filter((t) => t.tag === item.tag);
+			if (match.length > 0) return match.find((t) => t.format === item.format) ?? match[0];
+		}
+		let tagObj, obj;
+		if (identity.isScalar(item)) {
+			obj = item.value;
+			let match = tags.filter((t) => t.identify?.(obj));
+			if (match.length > 1) {
+				let testMatch = match.filter((t) => t.test);
+				testMatch.length > 0 && (match = testMatch);
+			}
+			tagObj = match.find((t) => t.format === item.format) ?? match.find((t) => !t.format);
+		} else obj = item, tagObj = tags.find((t) => t.nodeClass && obj instanceof t.nodeClass);
+		if (!tagObj) {
+			let name = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
+			throw Error(`Tag not resolved for ${name} value`);
+		}
+		return tagObj;
+	}
+	function stringifyProps(node, tagObj, { anchors: anchors$1, doc }) {
+		if (!doc.directives) return "";
+		let props = [], anchor = (identity.isScalar(node) || identity.isCollection(node)) && node.anchor;
+		anchor && anchors.anchorIsValid(anchor) && (anchors$1.add(anchor), props.push(`&${anchor}`));
+		let tag = node.tag ?? (tagObj.default ? null : tagObj.tag);
+		return tag && props.push(doc.directives.tagString(tag)), props.join(" ");
+	}
+	exports.createStringifyContext = function(doc, options) {
 		let opt = Object.assign({
 			blockQuote: !0,
 			commentString: stringifyComment.stringifyComment,
@@ -1408,36 +1417,7 @@ var require_identity = __commonJSMin(((exports) => {
 			inFlow,
 			options: opt
 		};
-	}
-	function getTagObject(tags, item) {
-		if (item.tag) {
-			let match = tags.filter((t) => t.tag === item.tag);
-			if (match.length > 0) return match.find((t) => t.format === item.format) ?? match[0];
-		}
-		let tagObj, obj;
-		if (identity.isScalar(item)) {
-			obj = item.value;
-			let match = tags.filter((t) => t.identify?.(obj));
-			if (match.length > 1) {
-				let testMatch = match.filter((t) => t.test);
-				testMatch.length > 0 && (match = testMatch);
-			}
-			tagObj = match.find((t) => t.format === item.format) ?? match.find((t) => !t.format);
-		} else obj = item, tagObj = tags.find((t) => t.nodeClass && obj instanceof t.nodeClass);
-		if (!tagObj) {
-			let name = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
-			throw Error(`Tag not resolved for ${name} value`);
-		}
-		return tagObj;
-	}
-	function stringifyProps(node, tagObj, { anchors: anchors$1, doc }) {
-		if (!doc.directives) return "";
-		let props = [], anchor = (identity.isScalar(node) || identity.isCollection(node)) && node.anchor;
-		anchor && anchors.anchorIsValid(anchor) && (anchors$1.add(anchor), props.push(`&${anchor}`));
-		let tag = node.tag ?? (tagObj.default ? null : tagObj.tag);
-		return tag && props.push(doc.directives.tagString(tag)), props.join(" ");
-	}
-	function stringify(item, ctx, onComment, onChompKeep) {
+	}, exports.stringify = function(item, ctx, onComment, onChompKeep) {
 		if (identity.isPair(item)) return item.toString(ctx, onComment, onChompKeep);
 		if (identity.isAlias(item)) {
 			if (ctx.doc.directives) return item.toString(ctx);
@@ -1450,11 +1430,10 @@ var require_identity = __commonJSMin(((exports) => {
 		props.length > 0 && (ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1);
 		let str = typeof tagObj.stringify == "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : identity.isScalar(node) ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
 		return props ? identity.isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}\n${ctx.indent}${str}` : str;
-	}
-	exports.createStringifyContext = createStringifyContext, exports.stringify = stringify;
+	};
 })), require_stringifyPair = __commonJSMin(((exports) => {
 	var identity = require_identity(), Scalar = require_Scalar(), stringify = require_stringify(), stringifyComment = require_stringifyComment();
-	function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
+	exports.stringifyPair = function({ key, value }, ctx, onComment, onChompKeep) {
 		let { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx, keyComment = identity.isNode(key) && key.comment || null;
 		if (simpleKeys) {
 			if (keyComment) throw Error("With simple keys, key nodes cannot have comments");
@@ -1496,17 +1475,14 @@ var require_identity = __commonJSMin(((exports) => {
 			}
 		} else (valueStr === "" || valueStr[0] === "\n") && (ws = "");
 		return str += ws + valueStr, ctx.inFlow ? valueCommentDone && onComment && onComment() : valueComment && !valueCommentDone ? str += stringifyComment.lineComment(str, ctx.indent, commentString(valueComment)) : chompKeep && onChompKeep && onChompKeep(), str;
-	}
-	exports.stringifyPair = stringifyPair;
+	};
 })), require_log = __commonJSMin(((exports) => {
 	var node_process = require("process");
-	function debug(logLevel, ...messages) {
+	exports.debug = function(logLevel, ...messages) {
 		logLevel === "debug" && console.log(...messages);
-	}
-	function warn(logLevel, warning) {
+	}, exports.warn = function(logLevel, warning) {
 		(logLevel === "debug" || logLevel === "warn") && (typeof node_process.emitWarning == "function" ? node_process.emitWarning(warning) : console.warn(warning));
-	}
-	exports.debug = debug, exports.warn = warn;
+	};
 })), require_merge = __commonJSMin(((exports) => {
 	var identity = require_identity(), Scalar = require_Scalar();
 	let merge = {
@@ -1541,25 +1517,6 @@ var require_identity = __commonJSMin(((exports) => {
 	exports.addMergeToJSMap = addMergeToJSMap, exports.isMergeKey = isMergeKey, exports.merge = merge;
 })), require_addPairToJSMap = __commonJSMin(((exports) => {
 	var log = require_log(), merge = require_merge(), stringify = require_stringify(), identity = require_identity(), toJS = require_toJS();
-	function addPairToJSMap(ctx, map, { key, value }) {
-		if (identity.isNode(key) && key.addToJSMap) key.addToJSMap(ctx, map, value);
-		else if (merge.isMergeKey(ctx, key)) merge.addMergeToJSMap(ctx, map, value);
-		else {
-			let jsKey = toJS.toJS(key, "", ctx);
-			if (map instanceof Map) map.set(jsKey, toJS.toJS(value, jsKey, ctx));
-			else if (map instanceof Set) map.add(jsKey);
-			else {
-				let stringKey = stringifyKey(key, jsKey, ctx), jsValue = toJS.toJS(value, stringKey, ctx);
-				stringKey in map ? Object.defineProperty(map, stringKey, {
-					value: jsValue,
-					writable: !0,
-					enumerable: !0,
-					configurable: !0
-				}) : map[stringKey] = jsValue;
-			}
-		}
-		return map;
-	}
 	function stringifyKey(key, jsKey, ctx) {
 		if (jsKey === null) return "";
 		if (typeof jsKey != "object") return String(jsKey);
@@ -1577,13 +1534,27 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		return JSON.stringify(jsKey);
 	}
-	exports.addPairToJSMap = addPairToJSMap;
+	exports.addPairToJSMap = function(ctx, map, { key, value }) {
+		if (identity.isNode(key) && key.addToJSMap) key.addToJSMap(ctx, map, value);
+		else if (merge.isMergeKey(ctx, key)) merge.addMergeToJSMap(ctx, map, value);
+		else {
+			let jsKey = toJS.toJS(key, "", ctx);
+			if (map instanceof Map) map.set(jsKey, toJS.toJS(value, jsKey, ctx));
+			else if (map instanceof Set) map.add(jsKey);
+			else {
+				let stringKey = stringifyKey(key, jsKey, ctx), jsValue = toJS.toJS(value, stringKey, ctx);
+				stringKey in map ? Object.defineProperty(map, stringKey, {
+					value: jsValue,
+					writable: !0,
+					enumerable: !0,
+					configurable: !0
+				}) : map[stringKey] = jsValue;
+			}
+		}
+		return map;
+	};
 })), require_Pair = __commonJSMin(((exports) => {
-	var createNode = require_createNode(), stringifyPair = require_stringifyPair(), addPairToJSMap = require_addPairToJSMap(), identity = require_identity();
-	function createPair(key, value, ctx) {
-		return new Pair(createNode.createNode(key, void 0, ctx), createNode.createNode(value, void 0, ctx));
-	}
-	var Pair = class Pair {
+	var createNode = require_createNode(), stringifyPair = require_stringifyPair(), addPairToJSMap = require_addPairToJSMap(), identity = require_identity(), Pair = class Pair {
 		constructor(key, value = null) {
 			Object.defineProperty(this, identity.NODE_TYPE, { value: identity.PAIR }), this.key = key, this.value = value;
 		}
@@ -1599,12 +1570,11 @@ var require_identity = __commonJSMin(((exports) => {
 			return ctx?.doc ? stringifyPair.stringifyPair(this, ctx, onComment, onChompKeep) : JSON.stringify(this);
 		}
 	};
-	exports.Pair = Pair, exports.createPair = createPair;
+	exports.Pair = Pair, exports.createPair = function(key, value, ctx) {
+		return new Pair(createNode.createNode(key, void 0, ctx), createNode.createNode(value, void 0, ctx));
+	};
 })), require_stringifyCollection = __commonJSMin(((exports) => {
 	var identity = require_identity(), stringify = require_stringify(), stringifyComment = require_stringifyComment();
-	function stringifyCollection(collection, ctx, options) {
-		return (ctx.inFlow ?? collection.flow ? stringifyFlowCollection : stringifyBlockCollection)(collection, ctx, options);
-	}
 	function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
 		let { indent, options: { commentString } } = ctx, itemCtx = Object.assign({}, ctx, {
 			indent: itemIndent,
@@ -1672,7 +1642,9 @@ var require_identity = __commonJSMin(((exports) => {
 			lines.push(ic.trimStart());
 		}
 	}
-	exports.stringifyCollection = stringifyCollection;
+	exports.stringifyCollection = function(collection, ctx, options) {
+		return (ctx.inFlow ?? collection.flow ? stringifyFlowCollection : stringifyBlockCollection)(collection, ctx, options);
+	};
 })), require_YAMLMap = __commonJSMin(((exports) => {
 	var stringifyCollection = require_stringifyCollection(), addPairToJSMap = require_addPairToJSMap(), Collection = require_Collection(), identity = require_identity(), Pair = require_Pair(), Scalar = require_Scalar();
 	function findPair(items, key) {
@@ -1874,7 +1846,7 @@ var require_identity = __commonJSMin(((exports) => {
 	};
 	exports.boolTag = boolTag;
 })), require_stringifyNumber = __commonJSMin(((exports) => {
-	function stringifyNumber({ format, minFractionDigits, tag, value }) {
+	exports.stringifyNumber = function({ format, minFractionDigits, tag, value }) {
 		if (typeof value == "bigint") return String(value);
 		let num = typeof value == "number" ? value : Number(value);
 		if (!isFinite(num)) return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
@@ -1886,8 +1858,7 @@ var require_identity = __commonJSMin(((exports) => {
 			for (; d-- > 0;) n += "0";
 		}
 		return n;
-	}
-	exports.stringifyNumber = stringifyNumber;
+	};
 })), require_float$1 = __commonJSMin(((exports) => {
 	var Scalar = require_Scalar(), stringifyNumber = require_stringifyNumber();
 	let floatNaN = {
@@ -2414,15 +2385,15 @@ var require_identity = __commonJSMin(((exports) => {
 		seq: seq.seq,
 		set: set.set,
 		timestamp: timestamp.timestamp
-	}, coreKnownTags = {
+	};
+	exports.coreKnownTags = {
 		"tag:yaml.org,2002:binary": binary.binary,
 		"tag:yaml.org,2002:merge": merge.merge,
 		"tag:yaml.org,2002:omap": omap.omap,
 		"tag:yaml.org,2002:pairs": pairs.pairs,
 		"tag:yaml.org,2002:set": set.set,
 		"tag:yaml.org,2002:timestamp": timestamp.timestamp
-	};
-	function getTags(customTags, schemaName, addMergeTag) {
+	}, exports.getTags = function(customTags, schemaName, addMergeTag) {
 		let schemaTags = schemas.get(schemaName);
 		if (schemaTags && !customTags) return addMergeTag && !schemaTags.includes(merge.merge) ? schemaTags.concat(merge.merge) : schemaTags.slice();
 		let tags = schemaTags;
@@ -2443,8 +2414,7 @@ var require_identity = __commonJSMin(((exports) => {
 			}
 			return tags.includes(tagObj) || tags.push(tagObj), tags;
 		}, []);
-	}
-	exports.coreKnownTags = coreKnownTags, exports.getTags = getTags;
+	};
 })), require_Schema = __commonJSMin(((exports) => {
 	var identity = require_identity(), map = require_map(), seq = require_seq(), string = require_string(), tags = require_tags();
 	let sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : +(a.key > b.key);
@@ -2459,7 +2429,7 @@ var require_identity = __commonJSMin(((exports) => {
 	};
 })), require_stringifyDocument = __commonJSMin(((exports) => {
 	var identity = require_identity(), stringify = require_stringify(), stringifyComment = require_stringifyComment();
-	function stringifyDocument(doc, options) {
+	exports.stringifyDocument = function(doc, options) {
 		let lines = [], hasDirectives = options.directives === !0;
 		if (options.directives !== !1 && doc.directives) {
 			let dir = doc.directives.toString(doc);
@@ -2494,8 +2464,7 @@ var require_identity = __commonJSMin(((exports) => {
 			dc && chompKeep && (dc = dc.replace(/^\n+/, "")), dc && ((!chompKeep || contentComment) && lines[lines.length - 1] !== "" && lines.push(""), lines.push(stringifyComment.indentComment(commentString(dc), "")));
 		}
 		return lines.join("\n") + "\n";
-	}
-	exports.stringifyDocument = stringifyDocument;
+	};
 })), require_Document = __commonJSMin(((exports) => {
 	var Alias = require_Alias(), Collection = require_Collection(), identity = require_identity(), Pair = require_Pair(), toJS = require_toJS(), Schema = require_Schema(), stringifyDocument = require_stringifyDocument(), anchors = require_anchors(), applyReviver = require_applyReviver(), createNode = require_createNode(), directives = require_directives(), Document = class Document {
 		constructor(value, replacer, options) {
@@ -2678,7 +2647,7 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 	};
 })), require_resolve_props = __commonJSMin(((exports) => {
-	function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
+	exports.resolveProps = function(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
 		let spaceBefore = !1, atNewline = startOnNewline, hasSpace = startOnNewline, comment = "", commentSep = "", hasNewline = !1, reqSpace = !1, tab = null, anchor = null, tag = null, newlineAfterProp = null, comma = null, found = null, start = null;
 		for (let token of tokens) switch (reqSpace &&= (token.type !== "space" && token.type !== "newline" && token.type !== "comma" && onError(token.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space"), !1), tab &&= (atNewline && token.type !== "comment" && token.type !== "newline" && onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation"), null), token.type) {
 			case "space":
@@ -2721,8 +2690,7 @@ var require_identity = __commonJSMin(((exports) => {
 			end,
 			start: start ?? end
 		};
-	}
-	exports.resolveProps = resolveProps;
+	};
 })), require_util_contains_newline = __commonJSMin(((exports) => {
 	function containsNewline(key) {
 		if (!key) return null;
@@ -2751,26 +2719,24 @@ var require_identity = __commonJSMin(((exports) => {
 	exports.containsNewline = containsNewline;
 })), require_util_flow_indent_check = __commonJSMin(((exports) => {
 	var utilContainsNewline = require_util_contains_newline();
-	function flowIndentCheck(indent, fc, onError) {
+	exports.flowIndentCheck = function(indent, fc, onError) {
 		if (fc?.type === "flow-collection") {
 			let end = fc.end[0];
 			end.indent === indent && (end.source === "]" || end.source === "}") && utilContainsNewline.containsNewline(fc) && onError(end, "BAD_INDENT", "Flow end indicator should be more indented than parent", !0);
 		}
-	}
-	exports.flowIndentCheck = flowIndentCheck;
+	};
 })), require_util_map_includes = __commonJSMin(((exports) => {
 	var identity = require_identity();
-	function mapIncludes(ctx, items, search) {
+	exports.mapIncludes = function(ctx, items, search) {
 		let { uniqueKeys } = ctx.options;
 		if (uniqueKeys === !1) return !1;
 		let isEqual = typeof uniqueKeys == "function" ? uniqueKeys : (a, b) => a === b || identity.isScalar(a) && identity.isScalar(b) && a.value === b.value;
 		return items.some((pair) => isEqual(pair.key, search));
-	}
-	exports.mapIncludes = mapIncludes;
+	};
 })), require_resolve_block_map = __commonJSMin(((exports) => {
 	var Pair = require_Pair(), YAMLMap = require_YAMLMap(), resolveProps = require_resolve_props(), utilContainsNewline = require_util_contains_newline(), utilFlowIndentCheck = require_util_flow_indent_check(), utilMapIncludes = require_util_map_includes();
 	let startColMsg = "All mapping items must start at the same column";
-	function resolveBlockMap({ composeNode, composeEmptyNode }, ctx, bm, onError, tag) {
+	exports.resolveBlockMap = function({ composeNode, composeEmptyNode }, ctx, bm, onError, tag) {
 		let map = new ((tag?.nodeClass) ?? YAMLMap.YAMLMap)(ctx.schema);
 		ctx.atRoot &&= !1;
 		let offset = bm.offset, commentEnd = null;
@@ -2818,11 +2784,10 @@ var require_identity = __commonJSMin(((exports) => {
 			offset,
 			commentEnd ?? offset
 		], map;
-	}
-	exports.resolveBlockMap = resolveBlockMap;
+	};
 })), require_resolve_block_seq = __commonJSMin(((exports) => {
 	var YAMLSeq = require_YAMLSeq(), resolveProps = require_resolve_props(), utilFlowIndentCheck = require_util_flow_indent_check();
-	function resolveBlockSeq({ composeNode, composeEmptyNode }, ctx, bs, onError, tag) {
+	exports.resolveBlockSeq = function({ composeNode, composeEmptyNode }, ctx, bs, onError, tag) {
 		let seq = new ((tag?.nodeClass) ?? YAMLSeq.YAMLSeq)(ctx.schema);
 		ctx.atRoot &&= !1, ctx.atKey &&= !1;
 		let offset = bs.offset, commentEnd = null;
@@ -2850,10 +2815,9 @@ var require_identity = __commonJSMin(((exports) => {
 			offset,
 			commentEnd ?? offset
 		], seq;
-	}
-	exports.resolveBlockSeq = resolveBlockSeq;
+	};
 })), require_resolve_end = __commonJSMin(((exports) => {
-	function resolveEnd(end, offset, reqSpace, onError) {
+	exports.resolveEnd = function(end, offset, reqSpace, onError) {
 		let comment = "";
 		if (end) {
 			let hasSpace = !1, sep = "";
@@ -2881,12 +2845,11 @@ var require_identity = __commonJSMin(((exports) => {
 			comment,
 			offset
 		};
-	}
-	exports.resolveEnd = resolveEnd;
+	};
 })), require_resolve_flow_collection = __commonJSMin(((exports) => {
 	var identity = require_identity(), Pair = require_Pair(), YAMLMap = require_YAMLMap(), YAMLSeq = require_YAMLSeq(), resolveEnd = require_resolve_end(), resolveProps = require_resolve_props(), utilContainsNewline = require_util_contains_newline(), utilMapIncludes = require_util_map_includes();
 	let blockMsg = "Block collections are not allowed within flow collections", isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
-	function resolveFlowCollection({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
+	exports.resolveFlowCollection = function({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
 		let isMap = fc.start.source === "{", fcName = isMap ? "flow map" : "flow sequence", coll = new ((tag?.nodeClass) ?? (isMap ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq))(ctx.schema);
 		coll.flow = !0;
 		let atRoot = ctx.atRoot;
@@ -2991,15 +2954,14 @@ var require_identity = __commonJSMin(((exports) => {
 			cePos
 		];
 		return coll;
-	}
-	exports.resolveFlowCollection = resolveFlowCollection;
+	};
 })), require_compose_collection = __commonJSMin(((exports) => {
 	var identity = require_identity(), Scalar = require_Scalar(), YAMLMap = require_YAMLMap(), YAMLSeq = require_YAMLSeq(), resolveBlockMap = require_resolve_block_map(), resolveBlockSeq = require_resolve_block_seq(), resolveFlowCollection = require_resolve_flow_collection();
 	function resolveCollection(CN, ctx, token, onError, tagName, tag) {
 		let coll = token.type === "block-map" ? resolveBlockMap.resolveBlockMap(CN, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq.resolveBlockSeq(CN, ctx, token, onError, tag) : resolveFlowCollection.resolveFlowCollection(CN, ctx, token, onError, tag), Coll = coll.constructor;
 		return tagName === "!" || tagName === Coll.tagName ? (coll.tag = Coll.tagName, coll) : (tagName && (coll.tag = tagName), coll);
 	}
-	function composeCollection(CN, ctx, token, props, onError) {
+	exports.composeCollection = function(CN, ctx, token, props, onError) {
 		let tagToken = props.tag, tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
 		if (token.type === "block-seq") {
 			let { anchor, newlineAfterProp: nl } = props, lastProp = anchor && tagToken ? anchor.offset > tagToken.offset ? anchor : tagToken : anchor ?? tagToken;
@@ -3015,11 +2977,56 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		let coll = resolveCollection(CN, ctx, token, onError, tagName, tag), res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx.options) ?? coll, node = identity.isNode(res) ? res : new Scalar.Scalar(res);
 		return node.range = coll.range, node.tag = tagName, tag?.format && (node.format = tag.format), node;
-	}
-	exports.composeCollection = composeCollection;
+	};
 })), require_resolve_block_scalar = __commonJSMin(((exports) => {
 	var Scalar = require_Scalar();
-	function resolveBlockScalar(ctx, scalar, onError) {
+	function parseBlockScalarHeader({ offset, props }, strict, onError) {
+		if (props[0].type !== "block-scalar-header") return onError(props[0], "IMPOSSIBLE", "Block scalar header not found"), null;
+		let { source } = props[0], mode = source[0], indent = 0, chomp = "", error = -1;
+		for (let i = 1; i < source.length; ++i) {
+			let ch = source[i];
+			if (!chomp && (ch === "-" || ch === "+")) chomp = ch;
+			else {
+				let n = Number(ch);
+				!indent && n ? indent = n : error === -1 && (error = offset + i);
+			}
+		}
+		error !== -1 && onError(error, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source}`);
+		let hasSpace = !1, comment = "", length = source.length;
+		for (let i = 1; i < props.length; ++i) {
+			let token = props[i];
+			switch (token.type) {
+				case "space": hasSpace = !0;
+				case "newline":
+					length += token.source.length;
+					break;
+				case "comment":
+					strict && !hasSpace && onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters"), length += token.source.length, comment = token.source.substring(1);
+					break;
+				case "error":
+					onError(token, "UNEXPECTED_TOKEN", token.message), length += token.source.length;
+					break;
+				default: {
+					onError(token, "UNEXPECTED_TOKEN", `Unexpected token in block scalar header: ${token.type}`);
+					let ts = token.source;
+					ts && typeof ts == "string" && (length += ts.length);
+				}
+			}
+		}
+		return {
+			mode,
+			indent,
+			chomp,
+			comment,
+			length
+		};
+	}
+	function splitLines(source) {
+		let split = source.split(/\n( *)/), first = split[0], m = first.match(/^( *)/), lines = [m?.[1] ? [m[1], first.slice(m[1].length)] : ["", first]];
+		for (let i = 1; i < split.length; i += 2) lines.push([split[i], split[i + 1]]);
+		return lines;
+	}
+	exports.resolveBlockScalar = function(ctx, scalar, onError) {
 		let start = scalar.offset, header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
 		if (!header) return {
 			value: "",
@@ -3092,91 +3099,9 @@ var require_identity = __commonJSMin(((exports) => {
 				end
 			]
 		};
-	}
-	function parseBlockScalarHeader({ offset, props }, strict, onError) {
-		if (props[0].type !== "block-scalar-header") return onError(props[0], "IMPOSSIBLE", "Block scalar header not found"), null;
-		let { source } = props[0], mode = source[0], indent = 0, chomp = "", error = -1;
-		for (let i = 1; i < source.length; ++i) {
-			let ch = source[i];
-			if (!chomp && (ch === "-" || ch === "+")) chomp = ch;
-			else {
-				let n = Number(ch);
-				!indent && n ? indent = n : error === -1 && (error = offset + i);
-			}
-		}
-		error !== -1 && onError(error, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source}`);
-		let hasSpace = !1, comment = "", length = source.length;
-		for (let i = 1; i < props.length; ++i) {
-			let token = props[i];
-			switch (token.type) {
-				case "space": hasSpace = !0;
-				case "newline":
-					length += token.source.length;
-					break;
-				case "comment":
-					strict && !hasSpace && onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters"), length += token.source.length, comment = token.source.substring(1);
-					break;
-				case "error":
-					onError(token, "UNEXPECTED_TOKEN", token.message), length += token.source.length;
-					break;
-				default: {
-					onError(token, "UNEXPECTED_TOKEN", `Unexpected token in block scalar header: ${token.type}`);
-					let ts = token.source;
-					ts && typeof ts == "string" && (length += ts.length);
-				}
-			}
-		}
-		return {
-			mode,
-			indent,
-			chomp,
-			comment,
-			length
-		};
-	}
-	function splitLines(source) {
-		let split = source.split(/\n( *)/), first = split[0], m = first.match(/^( *)/), lines = [m?.[1] ? [m[1], first.slice(m[1].length)] : ["", first]];
-		for (let i = 1; i < split.length; i += 2) lines.push([split[i], split[i + 1]]);
-		return lines;
-	}
-	exports.resolveBlockScalar = resolveBlockScalar;
+	};
 })), require_resolve_flow_scalar = __commonJSMin(((exports) => {
 	var Scalar = require_Scalar(), resolveEnd = require_resolve_end();
-	function resolveFlowScalar(scalar, strict, onError) {
-		let { offset, type, source, end } = scalar, _type, value, _onError = (rel, code, msg) => onError(offset + rel, code, msg);
-		switch (type) {
-			case "scalar":
-				_type = Scalar.Scalar.PLAIN, value = plainValue(source, _onError);
-				break;
-			case "single-quoted-scalar":
-				_type = Scalar.Scalar.QUOTE_SINGLE, value = singleQuotedValue(source, _onError);
-				break;
-			case "double-quoted-scalar":
-				_type = Scalar.Scalar.QUOTE_DOUBLE, value = doubleQuotedValue(source, _onError);
-				break;
-			default: return onError(scalar, "UNEXPECTED_TOKEN", `Expected a flow scalar value, but found: ${type}`), {
-				value: "",
-				type: null,
-				comment: "",
-				range: [
-					offset,
-					offset + source.length,
-					offset + source.length
-				]
-			};
-		}
-		let valueEnd = offset + source.length, re = resolveEnd.resolveEnd(end, valueEnd, strict, onError);
-		return {
-			value,
-			type: _type,
-			comment: re.comment,
-			range: [
-				offset,
-				valueEnd,
-				re.offset
-			]
-		};
-	}
 	function plainValue(source, onError) {
 		let badChar = "";
 		switch (source[0]) {
@@ -3284,22 +3209,43 @@ var require_identity = __commonJSMin(((exports) => {
 			return onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`), raw;
 		}
 	}
-	exports.resolveFlowScalar = resolveFlowScalar;
+	exports.resolveFlowScalar = function(scalar, strict, onError) {
+		let { offset, type, source, end } = scalar, _type, value, _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+		switch (type) {
+			case "scalar":
+				_type = Scalar.Scalar.PLAIN, value = plainValue(source, _onError);
+				break;
+			case "single-quoted-scalar":
+				_type = Scalar.Scalar.QUOTE_SINGLE, value = singleQuotedValue(source, _onError);
+				break;
+			case "double-quoted-scalar":
+				_type = Scalar.Scalar.QUOTE_DOUBLE, value = doubleQuotedValue(source, _onError);
+				break;
+			default: return onError(scalar, "UNEXPECTED_TOKEN", `Expected a flow scalar value, but found: ${type}`), {
+				value: "",
+				type: null,
+				comment: "",
+				range: [
+					offset,
+					offset + source.length,
+					offset + source.length
+				]
+			};
+		}
+		let valueEnd = offset + source.length, re = resolveEnd.resolveEnd(end, valueEnd, strict, onError);
+		return {
+			value,
+			type: _type,
+			comment: re.comment,
+			range: [
+				offset,
+				valueEnd,
+				re.offset
+			]
+		};
+	};
 })), require_compose_scalar = __commonJSMin(((exports) => {
 	var identity = require_identity(), Scalar = require_Scalar(), resolveBlockScalar = require_resolve_block_scalar(), resolveFlowScalar = require_resolve_flow_scalar();
-	function composeScalar(ctx, token, tagToken, onError) {
-		let { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError), tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null, tag;
-		tag = ctx.options.stringKeys && ctx.atKey ? ctx.schema[identity.SCALAR] : tagName ? findScalarTagByName(ctx.schema, value, tagName, tagToken, onError) : token.type === "scalar" ? findScalarTagByTest(ctx, value, token, onError) : ctx.schema[identity.SCALAR];
-		let scalar;
-		try {
-			let res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
-			scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
-		} catch (error) {
-			let msg = error instanceof Error ? error.message : String(error);
-			onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), scalar = new Scalar.Scalar(value);
-		}
-		return scalar.range = range, scalar.source = value, type && (scalar.type = type), tagName && (scalar.tag = tagName), tag.format && (scalar.format = tag.format), comment && (scalar.comment = comment), scalar;
-	}
 	function findScalarTagByName(schema, value, tagName, tagToken, onError) {
 		if (tagName === "!") return schema[identity.SCALAR];
 		let matchWithTest = [];
@@ -3322,9 +3268,21 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		return tag;
 	}
-	exports.composeScalar = composeScalar;
+	exports.composeScalar = function(ctx, token, tagToken, onError) {
+		let { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError), tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null, tag;
+		tag = ctx.options.stringKeys && ctx.atKey ? ctx.schema[identity.SCALAR] : tagName ? findScalarTagByName(ctx.schema, value, tagName, tagToken, onError) : token.type === "scalar" ? findScalarTagByTest(ctx, value, token, onError) : ctx.schema[identity.SCALAR];
+		let scalar;
+		try {
+			let res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
+			scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
+		} catch (error) {
+			let msg = error instanceof Error ? error.message : String(error);
+			onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), scalar = new Scalar.Scalar(value);
+		}
+		return scalar.range = range, scalar.source = value, type && (scalar.type = type), tagName && (scalar.tag = tagName), tag.format && (scalar.format = tag.format), comment && (scalar.comment = comment), scalar;
+	};
 })), require_util_empty_scalar_position = __commonJSMin(((exports) => {
-	function emptyScalarPosition(offset, before, pos) {
+	exports.emptyScalarPosition = function(offset, before, pos) {
 		if (before) {
 			pos ??= before.length;
 			for (let i = pos - 1; i >= 0; --i) {
@@ -3341,8 +3299,7 @@ var require_identity = __commonJSMin(((exports) => {
 			}
 		}
 		return offset;
-	}
-	exports.emptyScalarPosition = emptyScalarPosition;
+	};
 })), require_compose_node = __commonJSMin(((exports) => {
 	var Alias = require_Alias(), identity = require_identity(), composeCollection = require_compose_collection(), composeScalar = require_compose_scalar(), resolveEnd = require_resolve_end(), utilEmptyScalarPosition = require_util_empty_scalar_position();
 	let CN = {
@@ -3396,7 +3353,7 @@ var require_identity = __commonJSMin(((exports) => {
 	exports.composeEmptyNode = composeEmptyNode, exports.composeNode = composeNode;
 })), require_compose_doc = __commonJSMin(((exports) => {
 	var Document = require_Document(), composeNode = require_compose_node(), resolveEnd = require_resolve_end(), resolveProps = require_resolve_props();
-	function composeDoc(options, directives, { offset, start, value, end }, onError) {
+	exports.composeDoc = function(options, directives, { offset, start, value, end }, onError) {
 		let opts = Object.assign({ _directives: directives }, options), doc = new Document.Document(void 0, opts), ctx = {
 			atKey: !1,
 			atRoot: !0,
@@ -3418,8 +3375,7 @@ var require_identity = __commonJSMin(((exports) => {
 			contentEnd,
 			re.offset
 		], doc;
-	}
-	exports.composeDoc = composeDoc;
+	};
 })), require_composer = __commonJSMin(((exports) => {
 	var node_process = require("process"), directives = require_directives(), Document = require_Document(), errors = require_errors(), identity = require_identity(), composeDoc = require_compose_doc(), resolveEnd = require_resolve_end();
 	function getErrorPos(src) {
@@ -3543,128 +3499,6 @@ var require_identity = __commonJSMin(((exports) => {
 	};
 })), require_cst_scalar = __commonJSMin(((exports) => {
 	var resolveBlockScalar = require_resolve_block_scalar(), resolveFlowScalar = require_resolve_flow_scalar(), errors = require_errors(), stringifyString = require_stringifyString();
-	function resolveAsScalar(token, strict = !0, onError) {
-		if (token) {
-			let _onError = (pos, code, message) => {
-				let offset = typeof pos == "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
-				if (onError) onError(offset, code, message);
-				else throw new errors.YAMLParseError([offset, offset + 1], code, message);
-			};
-			switch (token.type) {
-				case "scalar":
-				case "single-quoted-scalar":
-				case "double-quoted-scalar": return resolveFlowScalar.resolveFlowScalar(token, strict, _onError);
-				case "block-scalar": return resolveBlockScalar.resolveBlockScalar({ options: { strict } }, token, _onError);
-			}
-		}
-		return null;
-	}
-	function createScalarToken(value, context) {
-		let { implicitKey = !1, indent, inFlow = !1, offset = -1, type = "PLAIN" } = context, source = stringifyString.stringifyString({
-			type,
-			value
-		}, {
-			implicitKey,
-			indent: indent > 0 ? " ".repeat(indent) : "",
-			inFlow,
-			options: {
-				blockQuote: !0,
-				lineWidth: -1
-			}
-		}), end = context.end ?? [{
-			type: "newline",
-			offset: -1,
-			indent,
-			source: "\n"
-		}];
-		switch (source[0]) {
-			case "|":
-			case ">": {
-				let he = source.indexOf("\n"), head = source.substring(0, he), body = source.substring(he + 1) + "\n", props = [{
-					type: "block-scalar-header",
-					offset,
-					indent,
-					source: head
-				}];
-				return addEndtoBlockProps(props, end) || props.push({
-					type: "newline",
-					offset: -1,
-					indent,
-					source: "\n"
-				}), {
-					type: "block-scalar",
-					offset,
-					indent,
-					props,
-					source: body
-				};
-			}
-			case "\"": return {
-				type: "double-quoted-scalar",
-				offset,
-				indent,
-				source,
-				end
-			};
-			case "'": return {
-				type: "single-quoted-scalar",
-				offset,
-				indent,
-				source,
-				end
-			};
-			default: return {
-				type: "scalar",
-				offset,
-				indent,
-				source,
-				end
-			};
-		}
-	}
-	function setScalarValue(token, value, context = {}) {
-		let { afterKey = !1, implicitKey = !1, inFlow = !1, type } = context, indent = "indent" in token ? token.indent : null;
-		if (afterKey && typeof indent == "number" && (indent += 2), !type) switch (token.type) {
-			case "single-quoted-scalar":
-				type = "QUOTE_SINGLE";
-				break;
-			case "double-quoted-scalar":
-				type = "QUOTE_DOUBLE";
-				break;
-			case "block-scalar": {
-				let header = token.props[0];
-				if (header.type !== "block-scalar-header") throw Error("Invalid block scalar header");
-				type = header.source[0] === ">" ? "BLOCK_FOLDED" : "BLOCK_LITERAL";
-				break;
-			}
-			default: type = "PLAIN";
-		}
-		let source = stringifyString.stringifyString({
-			type,
-			value
-		}, {
-			implicitKey: implicitKey || indent === null,
-			indent: indent !== null && indent > 0 ? " ".repeat(indent) : "",
-			inFlow,
-			options: {
-				blockQuote: !0,
-				lineWidth: -1
-			}
-		});
-		switch (source[0]) {
-			case "|":
-			case ">":
-				setBlockScalarValue(token, source);
-				break;
-			case "\"":
-				setFlowScalarValue(token, source, "double-quoted-scalar");
-				break;
-			case "'":
-				setFlowScalarValue(token, source, "single-quoted-scalar");
-				break;
-			default: setFlowScalarValue(token, source, "scalar");
-		}
-	}
 	function setBlockScalarValue(token, source) {
 		let he = source.indexOf("\n"), head = source.substring(0, he), body = source.substring(he + 1) + "\n";
 		if (token.type === "block-scalar") {
@@ -3748,7 +3582,126 @@ var require_identity = __commonJSMin(((exports) => {
 			}
 		}
 	}
-	exports.createScalarToken = createScalarToken, exports.resolveAsScalar = resolveAsScalar, exports.setScalarValue = setScalarValue;
+	exports.createScalarToken = function(value, context) {
+		let { implicitKey = !1, indent, inFlow = !1, offset = -1, type = "PLAIN" } = context, source = stringifyString.stringifyString({
+			type,
+			value
+		}, {
+			implicitKey,
+			indent: indent > 0 ? " ".repeat(indent) : "",
+			inFlow,
+			options: {
+				blockQuote: !0,
+				lineWidth: -1
+			}
+		}), end = context.end ?? [{
+			type: "newline",
+			offset: -1,
+			indent,
+			source: "\n"
+		}];
+		switch (source[0]) {
+			case "|":
+			case ">": {
+				let he = source.indexOf("\n"), head = source.substring(0, he), body = source.substring(he + 1) + "\n", props = [{
+					type: "block-scalar-header",
+					offset,
+					indent,
+					source: head
+				}];
+				return addEndtoBlockProps(props, end) || props.push({
+					type: "newline",
+					offset: -1,
+					indent,
+					source: "\n"
+				}), {
+					type: "block-scalar",
+					offset,
+					indent,
+					props,
+					source: body
+				};
+			}
+			case "\"": return {
+				type: "double-quoted-scalar",
+				offset,
+				indent,
+				source,
+				end
+			};
+			case "'": return {
+				type: "single-quoted-scalar",
+				offset,
+				indent,
+				source,
+				end
+			};
+			default: return {
+				type: "scalar",
+				offset,
+				indent,
+				source,
+				end
+			};
+		}
+	}, exports.resolveAsScalar = function(token, strict = !0, onError) {
+		if (token) {
+			let _onError = (pos, code, message) => {
+				let offset = typeof pos == "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
+				if (onError) onError(offset, code, message);
+				else throw new errors.YAMLParseError([offset, offset + 1], code, message);
+			};
+			switch (token.type) {
+				case "scalar":
+				case "single-quoted-scalar":
+				case "double-quoted-scalar": return resolveFlowScalar.resolveFlowScalar(token, strict, _onError);
+				case "block-scalar": return resolveBlockScalar.resolveBlockScalar({ options: { strict } }, token, _onError);
+			}
+		}
+		return null;
+	}, exports.setScalarValue = function(token, value, context = {}) {
+		let { afterKey = !1, implicitKey = !1, inFlow = !1, type } = context, indent = "indent" in token ? token.indent : null;
+		if (afterKey && typeof indent == "number" && (indent += 2), !type) switch (token.type) {
+			case "single-quoted-scalar":
+				type = "QUOTE_SINGLE";
+				break;
+			case "double-quoted-scalar":
+				type = "QUOTE_DOUBLE";
+				break;
+			case "block-scalar": {
+				let header = token.props[0];
+				if (header.type !== "block-scalar-header") throw Error("Invalid block scalar header");
+				type = header.source[0] === ">" ? "BLOCK_FOLDED" : "BLOCK_LITERAL";
+				break;
+			}
+			default: type = "PLAIN";
+		}
+		let source = stringifyString.stringifyString({
+			type,
+			value
+		}, {
+			implicitKey: implicitKey || indent === null,
+			indent: indent !== null && indent > 0 ? " ".repeat(indent) : "",
+			inFlow,
+			options: {
+				blockQuote: !0,
+				lineWidth: -1
+			}
+		});
+		switch (source[0]) {
+			case "|":
+			case ">":
+				setBlockScalarValue(token, source);
+				break;
+			case "\"":
+				setFlowScalarValue(token, source, "double-quoted-scalar");
+				break;
+			case "'":
+				setFlowScalarValue(token, source, "single-quoted-scalar");
+				break;
+			default: setFlowScalarValue(token, source, "scalar");
+		}
+	};
 })), require_cst_stringify = __commonJSMin(((exports) => {
 	let stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
 	function stringifyToken(token) {
@@ -3830,8 +3783,7 @@ var require_identity = __commonJSMin(((exports) => {
 	exports.visit = visit;
 })), require_cst = __commonJSMin(((exports) => {
 	var cstScalar = require_cst_scalar(), cstStringify = require_cst_stringify(), cstVisit = require_cst_visit();
-	let isCollection = (token) => !!token && "items" in token, isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
-	function prettyToken(token) {
+	exports.createScalarToken = cstScalar.createScalarToken, exports.resolveAsScalar = cstScalar.resolveAsScalar, exports.setScalarValue = cstScalar.setScalarValue, exports.stringify = cstStringify.stringify, exports.visit = cstVisit.visit, exports.BOM = "﻿", exports.DOCUMENT = "", exports.FLOW_END = "", exports.SCALAR = "", exports.isCollection = (token) => !!token && "items" in token, exports.isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar"), exports.prettyToken = function(token) {
 		switch (token) {
 			case "﻿": return "<BOM>";
 			case "": return "<DOC>";
@@ -3839,8 +3791,7 @@ var require_identity = __commonJSMin(((exports) => {
 			case "": return "<SCALAR>";
 			default: return JSON.stringify(token);
 		}
-	}
-	function tokenType(source) {
+	}, exports.tokenType = function(source) {
 		switch (source) {
 			case "﻿": return "byte-order-mark";
 			case "": return "doc-mode";
@@ -3874,8 +3825,7 @@ var require_identity = __commonJSMin(((exports) => {
 			case ">": return "block-scalar-header";
 		}
 		return null;
-	}
-	exports.createScalarToken = cstScalar.createScalarToken, exports.resolveAsScalar = cstScalar.resolveAsScalar, exports.setScalarValue = cstScalar.setScalarValue, exports.stringify = cstStringify.stringify, exports.visit = cstVisit.visit, exports.BOM = "﻿", exports.DOCUMENT = "", exports.FLOW_END = "", exports.SCALAR = "", exports.isCollection = isCollection, exports.isScalar = isScalar, exports.prettyToken = prettyToken, exports.tokenType = tokenType;
+	};
 })), require_lexer = __commonJSMin(((exports) => {
 	var cst = require_cst();
 	function isEmpty(ch) {
@@ -4153,25 +4103,25 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		*pushIndicators() {
 			let n = 0;
-			loop: for (;;) {
+			for (;;) {
 				switch (this.charAt(0)) {
 					case "!":
 						n += yield* this.pushTag(), n += yield* this.pushSpaces(!0);
-						continue loop;
+						continue;
 					case "&":
 						n += yield* this.pushUntil(isNotAnchorChar), n += yield* this.pushSpaces(!0);
-						continue loop;
+						continue;
 					case "-":
 					case "?":
 					case ":": {
 						let inFlow = this.flowLevel > 0, ch1 = this.charAt(1);
 						if (isEmpty(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
 							inFlow ? this.flowKey &&= !1 : this.indentNext = this.indentValue + 1, n += yield* this.pushCount(1), n += yield* this.pushSpaces(!0);
-							continue loop;
+							continue;
 						}
 					}
 				}
-				break loop;
+				break;
 			}
 			return n;
 		}
@@ -4910,11 +4860,6 @@ var require_identity = __commonJSMin(((exports) => {
 			prettyErrors
 		};
 	}
-	function parseAllDocuments(source, options = {}) {
-		let { lineCounter, prettyErrors } = parseOptions(options), parser$1 = new parser.Parser(lineCounter?.addNewLine), composer$1 = new composer.Composer(options), docs = Array.from(composer$1.compose(parser$1.parse(source)));
-		if (prettyErrors && lineCounter) for (let doc of docs) doc.errors.forEach(errors.prettifyError(source, lineCounter)), doc.warnings.forEach(errors.prettifyError(source, lineCounter));
-		return docs.length > 0 ? docs : Object.assign([], { empty: !0 }, composer$1.streamInfo());
-	}
 	function parseDocument(source, options = {}) {
 		let { lineCounter, prettyErrors } = parseOptions(options), parser$1 = new parser.Parser(lineCounter?.addNewLine), composer$1 = new composer.Composer(options), doc = null;
 		for (let _doc of composer$1.compose(parser$1.parse(source), !0, source.length)) if (!doc) doc = _doc;
@@ -4924,7 +4869,7 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		return prettyErrors && lineCounter && (doc.errors.forEach(errors.prettifyError(source, lineCounter)), doc.warnings.forEach(errors.prettifyError(source, lineCounter))), doc;
 	}
-	function parse(src, reviver, options) {
+	exports.parse = function(src, reviver, options) {
 		let _reviver;
 		typeof reviver == "function" ? _reviver = reviver : options === void 0 && reviver && typeof reviver == "object" && (options = reviver);
 		let doc = parseDocument(src, options);
@@ -4934,8 +4879,11 @@ var require_identity = __commonJSMin(((exports) => {
 			doc.errors = [];
 		}
 		return doc.toJS(Object.assign({ reviver: _reviver }, options));
-	}
-	function stringify(value, replacer, options) {
+	}, exports.parseAllDocuments = function(source, options = {}) {
+		let { lineCounter, prettyErrors } = parseOptions(options), parser$1 = new parser.Parser(lineCounter?.addNewLine), composer$1 = new composer.Composer(options), docs = Array.from(composer$1.compose(parser$1.parse(source)));
+		if (prettyErrors && lineCounter) for (let doc of docs) doc.errors.forEach(errors.prettifyError(source, lineCounter)), doc.warnings.forEach(errors.prettifyError(source, lineCounter));
+		return docs.length > 0 ? docs : Object.assign([], { empty: !0 }, composer$1.streamInfo());
+	}, exports.parseDocument = parseDocument, exports.stringify = function(value, replacer, options) {
 		let _replacer = null;
 		if (typeof replacer == "function" || Array.isArray(replacer) ? _replacer = replacer : options === void 0 && replacer && (options = replacer), typeof options == "string" && (options = options.length), typeof options == "number") {
 			let indent = Math.round(options);
@@ -4946,8 +4894,7 @@ var require_identity = __commonJSMin(((exports) => {
 			if (!keepUndefined) return;
 		}
 		return identity.isDocument(value) && !_replacer ? value.toString(options) : new Document.Document(value, _replacer, options).toString(options);
-	}
-	exports.parse = parse, exports.parseAllDocuments = parseAllDocuments, exports.parseDocument = parseDocument, exports.stringify = stringify;
+	};
 })), import_dist$3 = __commonJSMin(((exports) => {
 	var composer = require_composer(), Document = require_Document(), Schema = require_Schema(), errors = require_errors(), Alias = require_Alias(), identity = require_identity(), Pair = require_Pair(), Scalar = require_Scalar(), YAMLMap = require_YAMLMap(), YAMLSeq = require_YAMLSeq();
 	require_cst();
@@ -9555,16 +9502,14 @@ var require_envelope = __commonJSMin(((exports) => {
 		return Math.round(ms / n) + " " + name + (isPlural ? "s" : "");
 	}
 })), require_common = __commonJSMin(((exports, module) => {
-	function setup(env) {
+	module.exports = function(env) {
 		createDebug.debug = createDebug, createDebug.default = createDebug, createDebug.coerce = coerce, createDebug.disable = disable, createDebug.enable = enable, createDebug.enabled = enabled, createDebug.humanize = require_ms(), createDebug.destroy = destroy, Object.keys(env).forEach((key) => {
 			createDebug[key] = env[key];
-		}), createDebug.names = [], createDebug.skips = [], createDebug.formatters = {};
-		function selectColor(namespace) {
+		}), createDebug.names = [], createDebug.skips = [], createDebug.formatters = {}, createDebug.selectColor = function(namespace) {
 			let hash = 0;
 			for (let i = 0; i < namespace.length; i++) hash = (hash << 5) - hash + namespace.charCodeAt(i), hash |= 0;
 			return createDebug.colors[Math.abs(hash) % createDebug.colors.length];
-		}
-		createDebug.selectColor = selectColor;
+		};
 		function createDebug(namespace) {
 			let prevTime, enableOverride = null, namespacesCache, enabledCache;
 			function debug(...args) {
@@ -9625,8 +9570,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`.");
 		}
 		return createDebug.enable(createDebug.load()), createDebug;
-	}
-	module.exports = setup;
+	};
 })), require_browser = __commonJSMin(((exports, module) => {
 	exports.formatArgs = formatArgs, exports.save = save, exports.load = load, exports.useColors = useColors, exports.storage = localstorage(), exports.destroy = (() => {
 		let warned = !1;

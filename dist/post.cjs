@@ -9,17 +9,10 @@ var __create = Object.create, __defProp = Object.defineProperty, __getOwnPropDes
 	value: mod,
 	enumerable: !0
 }) : target, mod));
-let node_child_process = require("node:child_process"), node_fs = require("node:fs"), node_url = require("node:url"), os = require("os");
-os = __toESM(os, 1);
-let fs = require("fs");
-fs = __toESM(fs, 1);
-let path = require("path");
-path = __toESM(path, 1);
-let events = require("events");
-events = __toESM(events, 1);
-let node_crypto = require("node:crypto"), child_process = require("child_process");
-child_process = __toESM(child_process, 1), require("timers");
-let node_path = require("node:path");
+let node_child_process = require("node:child_process"), node_fs = require("node:fs"), node_url = require("node:url"), os = require("os"), fs = require("fs"), events = require("events"), child_process = require("child_process"), path = require("path");
+require("timers");
+let node_path = require("node:path"), node_crypto = require("node:crypto");
+os = __toESM(os, 1), fs = __toESM(fs, 1), events = __toESM(events, 1), child_process = __toESM(child_process, 1), path = __toESM(path, 1);
 // node_modules/.pnpm/@actions+core@3.0.1/node_modules/@actions/core/lib/summary.js
 var __awaiter$6 = function(thisArg, _arguments, P, generator) {
 	function adopt(value) {
