@@ -14,10 +14,10 @@ var __create = Object.create, __defProp = Object.defineProperty, __getOwnPropDes
 	});
 	return flags & 1 || __defProp(target, Symbol.toStringTag, { value: "Module" }), flags & 2 ? target : Object.preventExtensions(target);
 }, __copyProps = (to, from, except, desc) => {
-	if (from && typeof from == "object" || typeof from == "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) key = keys[i], !__hasOwnProp.call(to, key) && key !== except && __defProp(to, key, {
-		get: ((k) => from[k]).bind(null, key),
-		enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-	});
+	if (from && typeof from == "object" || typeof from == "function") for (let key of __getOwnPropNames(from)) !__hasOwnProp.call(to, key) && key !== except && (desc = __getOwnPropDesc(from, key), __defProp(to, key, {
+		get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+		enumerable: !desc || desc.enumerable
+	}));
 	return to;
 }, __toESM = (mod, isNodeMode, target) => (target = mod == null ? {} : __create(__getProtoOf(mod)), __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
 	value: mod,
@@ -6430,7 +6430,7 @@ var DecodedURL, init_proxy = __esmMin((() => {
 		}
 	}, webidl.util.markAsUncloneable = markAsUncloneable || (() => {}), webidl.util.ConvertToInt = function(V, bitLength, signedness, opts) {
 		let upperBound, lowerBound;
-		bitLength === 64 ? (upperBound = 2 ** 53 - 1, lowerBound = signedness === "unsigned" ? 0 : (-2) ** 53 + 1) : signedness === "unsigned" ? (lowerBound = 0, upperBound = 2 ** bitLength - 1) : (lowerBound = (-2) ** bitLength - 1, upperBound = 2 ** (bitLength - 1) - 1);
+		bitLength === 64 ? (upperBound = 2 ** 53 - 1, lowerBound = signedness === "unsigned" ? 0 : -0x1fffffffffffff) : signedness === "unsigned" ? (lowerBound = 0, upperBound = 2 ** bitLength - 1) : (lowerBound = (-2) ** bitLength - 1, upperBound = 2 ** (bitLength - 1) - 1);
 		let x = Number(V);
 		if (x === 0 && (x = 0), opts?.enforceRange === !0) {
 			if (Number.isNaN(x) || x === 1e400 || x === -1e400) throw webidl.errors.exception({
@@ -43172,13 +43172,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 	function stat(file, followSymlinks) {
 		return new Promise((resolve, reject) => {
 			(followSymlinks ? fs.stat : fs.lstat)(file, (err, stats) => {
-				if (err) switch (err.code) {
-					case "ENOENT":
-						resolve(followSymlinks ? stat(file, !1) : null);
-						break;
-					default: resolve(null);
-				}
-				else resolve(stats);
+				err ? err.code === "ENOENT" ? resolve(followSymlinks ? stat(file, !1) : null) : resolve(null) : resolve(stats);
 			});
 		});
 	}
@@ -53326,7 +53320,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		return buf.readUInt16LE(offset);
 	}, util.getLongBytes = function(v) {
 		var buf = Buffer.alloc(4);
-		return buf.writeUInt32LE((v | 0) >>> 0, 0), buf;
+		return buf.writeUInt32LE(v >>> 0, 0), buf;
 	}, util.getLongBytesValue = function(buf, offset) {
 		return buf.readUInt32LE(offset);
 	}, util.toDosTime = function(d) {
@@ -62209,17 +62203,14 @@ var init_github = __esmMin((() => {
 		var cb = f || function() {};
 		p = path.resolve(p), xfs.mkdir(p, mode, function(er) {
 			if (!er) return made ||= p, cb(null, made);
-			switch (er.code) {
-				case "ENOENT":
-					if (path.dirname(p) === p) return cb(er);
-					mkdirP(path.dirname(p), opts, function(er, made) {
-						er ? cb(er, made) : mkdirP(p, opts, cb, made);
-					});
-					break;
-				default: xfs.stat(p, function(er2, stat) {
-					er2 || !stat.isDirectory() ? cb(er, made) : cb(null, made);
+			if (er.code === "ENOENT") {
+				if (path.dirname(p) === p) return cb(er);
+				mkdirP(path.dirname(p), opts, function(er, made) {
+					er ? cb(er, made) : mkdirP(p, opts, cb, made);
 				});
-			}
+			} else xfs.stat(p, function(er2, stat) {
+				er2 || !stat.isDirectory() ? cb(er, made) : cb(null, made);
+			});
 		});
 	}
 	mkdirP.sync = function sync(p, opts, made) {
@@ -62229,18 +62220,15 @@ var init_github = __esmMin((() => {
 		try {
 			xfs.mkdirSync(p, mode), made ||= p;
 		} catch (err0) {
-			switch (err0.code) {
-				case "ENOENT":
-					made = sync(path.dirname(p), opts, made), sync(p, opts, made);
-					break;
-				default:
-					var stat;
-					try {
-						stat = xfs.statSync(p);
-					} catch {
-						throw err0;
-					}
-					if (!stat.isDirectory()) throw err0;
+			if (err0.code === "ENOENT") made = sync(path.dirname(p), opts, made), sync(p, opts, made);
+			else {
+				var stat;
+				try {
+					stat = xfs.statSync(p);
+				} catch {
+					throw err0;
+				}
+				if (!stat.isDirectory()) throw err0;
 			}
 		}
 		return made;
