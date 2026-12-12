@@ -11415,14 +11415,62 @@ var require_envelope = __commonJSMin(((exports) => {
 			return obj_1.ASN1Obj;
 		}
 	});
+})), require_ed25519 = __commonJSMin(((exports) => {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.ED25519_D = void 0, exports.isEd25519Key = isEd25519Key, exports.assertValidEd25519Key = assertValidEd25519Key, exports.isValidEd25519Key = isValidEd25519Key, exports.isValidEd25519Signature = isValidEd25519Signature, exports.isValidEd25519Point = isValidEd25519Point;
+	let ED25519_P = (BigInt(1) << BigInt(255)) - BigInt(19);
+	exports.ED25519_D = mod(-BigInt(121665) * modPow(BigInt(121666), ED25519_P - BigInt(2), ED25519_P), ED25519_P);
+	let ED25519_ORDER_8_Y = BigInt("0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7"), ED25519_SMALL_ORDER_Y = new Set([
+		BigInt(0),
+		BigInt(1),
+		ED25519_P - BigInt(1),
+		ED25519_ORDER_8_Y,
+		ED25519_P - ED25519_ORDER_8_Y
+	]);
+	function isEd25519Key(key) {
+		return key.asymmetricKeyType === "ed25519";
+	}
+	function assertValidEd25519Key(key) {
+		if (!isValidEd25519Key(key)) throw Error("invalid Ed25519 public key: small-order, non-canonical or off-curve point");
+	}
+	function isValidEd25519Key(key) {
+		let spki = key.export({
+			format: "der",
+			type: "spki"
+		});
+		return spki.length === 44 && isValidEd25519Point(spki.subarray(12));
+	}
+	function isValidEd25519Signature(signature) {
+		return signature.length === 64 && isValidEd25519Point(signature.subarray(0, 32));
+	}
+	function isValidEd25519Point(encoded) {
+		if (encoded.length !== 32) return !1;
+		let y = BigInt(0);
+		for (let i = 31; i >= 0; i--) {
+			let byte = i === 31 ? encoded[i] & 127 : encoded[i];
+			y = y << BigInt(8) | BigInt(byte);
+		}
+		if (y >= ED25519_P || ED25519_SMALL_ORDER_Y.has(y)) return !1;
+		let y2 = mod(y * y, ED25519_P);
+		return modPow(mod(mod(y2 - BigInt(1), ED25519_P) * modPow(mod(exports.ED25519_D * y2 + BigInt(1), ED25519_P), ED25519_P - BigInt(2), ED25519_P), ED25519_P), (ED25519_P - BigInt(1)) / BigInt(2), ED25519_P) === BigInt(1);
+	}
+	function mod(a, m) {
+		let r = a % m;
+		return r >= BigInt(0) ? r : r + m;
+	}
+	function modPow(base, exp, m) {
+		let result = BigInt(1), b = mod(base, m), e = exp;
+		for (; e > BigInt(0);) e & BigInt(1) && (result = result * b % m), b = b * b % m, e >>= BigInt(1);
+		return result;
+	}
 })), require_crypto = __commonJSMin(((exports, module, this$7) => {
 	var __importDefault = this$7 && this$7.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.createPublicKey = createPublicKey, exports.digest = digest, exports.verify = verify, exports.bufferEqual = bufferEqual;
-	let crypto_1 = __importDefault(require("crypto"));
+	let crypto_1 = __importDefault(require("crypto")), ed25519_1 = require_ed25519();
 	function createPublicKey(key, type = "spki") {
-		return typeof key == "string" ? key.startsWith("-----") ? crypto_1.default.createPublicKey(key) : crypto_1.default.createPublicKey({
+		let keyObject;
+		return keyObject = typeof key == "string" ? key.startsWith("-----") ? crypto_1.default.createPublicKey(key) : crypto_1.default.createPublicKey({
 			key: Buffer.from(key, "base64"),
 			format: "der",
 			type
@@ -11430,16 +11478,23 @@ var require_envelope = __commonJSMin(((exports) => {
 			key,
 			format: "der",
 			type
-		});
+		}), (0, ed25519_1.isEd25519Key)(keyObject) && (0, ed25519_1.assertValidEd25519Key)(keyObject), keyObject;
 	}
 	function digest(algorithm, ...data) {
 		let hash = crypto_1.default.createHash(algorithm);
-		for (let d of data) hash.update(d);
+		for (let d of data) typeof d == "string" || ArrayBuffer.isView(d) ? hash.update(d) : hash.update(new Uint8Array(d));
 		return hash.digest();
 	}
 	function verify(data, key, signature, algorithm) {
 		try {
-			return crypto_1.default.verify(algorithm, data, key, signature);
+			let keyObject = key instanceof crypto_1.default.KeyObject ? key : crypto_1.default.createPublicKey(key);
+			if ((0, ed25519_1.isEd25519Key)(keyObject) && (!(0, ed25519_1.isValidEd25519Key)(keyObject) || !(0, ed25519_1.isValidEd25519Signature)(signature))) return !1;
+			let verificationAlgorithm = algorithm;
+			if (verificationAlgorithm === void 0) {
+				let keyType = keyObject.asymmetricKeyType;
+				(keyType === "ec" || keyType === "rsa") && (verificationAlgorithm = "sha256");
+			}
+			return crypto_1.default.verify(verificationAlgorithm, data, keyObject, signature);
 		} catch {
 			return !1;
 		}
@@ -12222,7 +12277,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			return this.compareDigest(digest);
 		}
 		verifySignature(key) {
-			return core_1.crypto.verify(this.artifact, key, this.signature, this.hashAlgorithm);
+			return key.asymmetricKeyType === "ed25519" ? this.artifact ? core_1.crypto.verify(this.artifact, key, this.signature) : !1 : core_1.crypto.verify(this.artifact, key, this.signature, this.hashAlgorithm);
 		}
 	};
 })), require_bundle = __commonJSMin(((exports) => {
