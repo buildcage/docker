@@ -1,9 +1,9 @@
 // \0rolldown/runtime.js
 var __create = Object.create, __defProp = Object.defineProperty, __getOwnPropDesc = Object.getOwnPropertyDescriptor, __getOwnPropNames = Object.getOwnPropertyNames, __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwnProperty, __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports), __copyProps = (to, from, except, desc) => {
-	if (from && typeof from == "object" || typeof from == "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) key = keys[i], !__hasOwnProp.call(to, key) && key !== except && __defProp(to, key, {
-		get: ((k) => from[k]).bind(null, key),
-		enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-	});
+	if (from && typeof from == "object" || typeof from == "function") for (let key of __getOwnPropNames(from)) !__hasOwnProp.call(to, key) && key !== except && (desc = __getOwnPropDesc(from, key), __defProp(to, key, {
+		get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+		enumerable: !desc || desc.enumerable
+	}));
 	return to;
 }, __toESM = (mod, isNodeMode, target) => (target = mod == null ? {} : __create(__getProtoOf(mod)), __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
 	value: mod,
@@ -12775,13 +12775,11 @@ var require_envelope = __commonJSMin(((exports) => {
 	let error_1 = require_error();
 	exports.DSSE_API_VERSION_V1 = "0.0.1";
 	function verifyDSSETLogBody(tlogEntry, content) {
-		switch (tlogEntry.apiVersion) {
-			case exports.DSSE_API_VERSION_V1: return verifyDSSE001TLogBody(tlogEntry, content);
-			default: throw new error_1.VerificationError({
-				code: "TLOG_BODY_ERROR",
-				message: `unsupported dsse version: ${tlogEntry.apiVersion}`
-			});
-		}
+		if (tlogEntry.apiVersion === exports.DSSE_API_VERSION_V1) return verifyDSSE001TLogBody(tlogEntry, content);
+		throw new error_1.VerificationError({
+			code: "TLOG_BODY_ERROR",
+			message: `unsupported dsse version: ${tlogEntry.apiVersion}`
+		});
 	}
 	function verifyDSSETLogBodyV2(tlogEntry, content) {
 		let spec = tlogEntry.spec?.spec;
@@ -12789,13 +12787,11 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "missing dsse spec"
 		});
-		switch (spec.$case) {
-			case "dsseV002": return verifyDSSE002TLogBody(spec.dsseV002, content);
-			default: throw new error_1.VerificationError({
-				code: "TLOG_BODY_ERROR",
-				message: `unsupported version: ${spec.$case}`
-			});
-		}
+		if (spec.$case === "dsseV002") return verifyDSSE002TLogBody(spec.dsseV002, content);
+		throw new error_1.VerificationError({
+			code: "TLOG_BODY_ERROR",
+			message: `unsupported version: ${spec.$case}`
+		});
 	}
 	function verifyDSSE001TLogBody(tlogEntry, content) {
 		if (tlogEntry.spec.signatures?.length !== 1) throw new error_1.VerificationError({
@@ -12834,13 +12830,11 @@ var require_envelope = __commonJSMin(((exports) => {
 	let error_1 = require_error();
 	exports.HASHEDREKORD_API_VERSION_V1 = "0.0.1";
 	function verifyHashedRekordTLogBody(tlogEntry, content) {
-		switch (tlogEntry.apiVersion) {
-			case exports.HASHEDREKORD_API_VERSION_V1: return verifyHashedrekord001TLogBody(tlogEntry, content);
-			default: throw new error_1.VerificationError({
-				code: "TLOG_BODY_ERROR",
-				message: `unsupported hashedrekord version: ${tlogEntry.apiVersion}`
-			});
-		}
+		if (tlogEntry.apiVersion === exports.HASHEDREKORD_API_VERSION_V1) return verifyHashedrekord001TLogBody(tlogEntry, content);
+		throw new error_1.VerificationError({
+			code: "TLOG_BODY_ERROR",
+			message: `unsupported hashedrekord version: ${tlogEntry.apiVersion}`
+		});
 	}
 	function verifyHashedRekordTLogBodyV2(tlogEntry, content) {
 		let spec = tlogEntry.spec?.spec;
@@ -12848,13 +12842,11 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "missing dsse spec"
 		});
-		switch (spec.$case) {
-			case "hashedRekordV002": return verifyHashedrekord002TLogBody(spec.hashedRekordV002, content);
-			default: throw new error_1.VerificationError({
-				code: "TLOG_BODY_ERROR",
-				message: `unsupported version: ${spec.$case}`
-			});
-		}
+		if (spec.$case === "hashedRekordV002") return verifyHashedrekord002TLogBody(spec.hashedRekordV002, content);
+		throw new error_1.VerificationError({
+			code: "TLOG_BODY_ERROR",
+			message: `unsupported version: ${spec.$case}`
+		});
 	}
 	function verifyHashedrekord001TLogBody(tlogEntry, content) {
 		let tlogSig = tlogEntry.spec.signature.content || "";
@@ -12884,13 +12876,11 @@ var require_envelope = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyIntotoTLogBody = verifyIntotoTLogBody;
 	let error_1 = require_error();
 	function verifyIntotoTLogBody(tlogEntry, content) {
-		switch (tlogEntry.apiVersion) {
-			case "0.0.2": return verifyIntoto002TLogBody(tlogEntry, content);
-			default: throw new error_1.VerificationError({
-				code: "TLOG_BODY_ERROR",
-				message: `unsupported intoto version: ${tlogEntry.apiVersion}`
-			});
-		}
+		if (tlogEntry.apiVersion === "0.0.2") return verifyIntoto002TLogBody(tlogEntry, content);
+		throw new error_1.VerificationError({
+			code: "TLOG_BODY_ERROR",
+			message: `unsupported intoto version: ${tlogEntry.apiVersion}`
+		});
 	}
 	function verifyIntoto002TLogBody(tlogEntry, content) {
 		if (tlogEntry.spec.content.envelope.signatures?.length !== 1) throw new error_1.VerificationError({
