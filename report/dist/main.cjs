@@ -24218,29 +24218,30 @@ var defaultOnDangerousProperty, defaultOptions$1, buildOptions, init_OptionsBuil
 			return METADATA_SYMBOL$1;
 		}
 	};
-})), nameStartChar10, nameChar10, nameStartChar11, nameChar11, buildRegexes, regexes10, regexes11, regexesAscii, getRegexes, qName, PRODUCTIONS, createValidator, init_src$3 = __esmMin((() => {
-	nameStartChar10 = ":A-Za-z_À-ÖØ-öø-˿Ͱ-ͽͿ-҆҈-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�", nameChar10 = nameStartChar10 + "\\-\\.\\d·̀-ͯ‿-⁀", nameStartChar11 = ":A-Za-z_À-˿Ͱ-ͽͿ-҆҈-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�𐀀-󯿿", nameChar11 = nameStartChar11 + "\\-\\.\\d·̀-ͯ҇‿-⁀", buildRegexes = (startChar, char, flags = "") => {
+})), nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, regexesAscii, getRegexes, qName, PRODUCTIONS, MAX_CACHED_LENGTH, createValidator, init_src$3 = __esmMin((() => {
+	nameStartChar10 = ":A-Za-z_À-ÖØ-öø-˿Ͱ-ͽͿ-҆҈-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�", nameChar10 = nameStartChar10 + "\\-\\.\\d·̀-ͯ‿-⁀", nameStartChar11 = ":A-Za-z_À-˿Ͱ-ͽͿ-҆҈-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�𐀀-󯿿", nameChar11 = nameStartChar11 + "\\-\\.\\d·̀-ͯ҇‿-⁀", XML_WS = "\\x20\\x09\\x0D\\x0A", buildRegexes = (startChar, char, flags = "") => {
 		let ncNamePat = `[${startChar.replace(":", "")}][${char.replace(":", "")}]*`;
 		return {
 			name: RegExp(`^[${startChar}][${char}]*$`, flags),
 			ncName: RegExp(`^${ncNamePat}$`, flags),
 			qName: RegExp(`^${ncNamePat}(?::${ncNamePat})?$`, flags),
 			nmToken: RegExp(`^[${char}]+$`, flags),
-			nmTokens: RegExp(`^[${char}]+(?:\\s+[${char}]+)*$`, flags)
+			nmTokens: RegExp(`^[${char}]+(?:[${XML_WS}]+[${char}]+)*$`, flags)
 		};
-	}, regexes10 = buildRegexes(nameStartChar10, nameChar10), regexes11 = buildRegexes(nameStartChar11, nameChar11, "u"), regexesAscii = buildRegexes(":A-Za-z_", ":A-Za-z_\\-\\.\\d"), getRegexes = (xmlVersion = "1.0", asciiOnly = !1) => asciiOnly ? regexesAscii : xmlVersion === "1.1" ? regexes11 : regexes10, qName = (str, { xmlVersion = "1.0", asciiOnly = !1 } = {}) => getRegexes(xmlVersion, asciiOnly).qName.test(str), PRODUCTIONS = [
+	}, regexes10 = buildRegexes(nameStartChar10, nameChar10), regexes11 = buildRegexes(nameStartChar11, nameChar11, "u"), regexesAscii = buildRegexes(":A-Za-z_", ":A-Za-z_\\-\\.\\d"), getRegexes = (xmlVersion = "1.0", asciiOnly = !1) => asciiOnly ? regexesAscii : xmlVersion === "1.1" ? regexes11 : regexes10, qName = (str, { xmlVersion = "1.0", asciiOnly = !1 } = {}) => typeof str == "string" && getRegexes(xmlVersion, asciiOnly).qName.test(str), PRODUCTIONS = [
 		"name",
 		"ncName",
 		"qName",
 		"nmToken",
 		"nmTokens"
-	], createValidator = (production, { xmlVersion = "1.0", asciiOnly = !1, maxCacheSize = 2048 } = {}) => {
+	], MAX_CACHED_LENGTH = 256, createValidator = (production, { xmlVersion = "1.0", asciiOnly = !1, maxCacheSize = 2048 } = {}) => {
 		if (!PRODUCTIONS.includes(production)) throw TypeError(`Unknown production "${production}". Must be one of: ${PRODUCTIONS.join(", ")}`);
 		let regex = getRegexes(xmlVersion, asciiOnly)[production], cache = new Map(), validator = (str) => {
+			if (typeof str != "string") return !1;
 			let cached = cache.get(str);
 			if (cached !== void 0) return cached;
 			let result = regex.test(str);
-			return cache.size < maxCacheSize && cache.set(str, result), result;
+			return cache.size < maxCacheSize && str.length <= MAX_CACHED_LENGTH && cache.set(str, result), result;
 		};
 		return validator.reset = () => {
 			cache = new Map();
@@ -54740,7 +54741,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			if (i === -1) return null;
 			prefix += prefix ? "/" + name.slice(0, i) : name.slice(0, i), name = name.slice(i + 1);
 		}
-		return b4a.byteLength(name) > 100 || b4a.byteLength(prefix) > 155 || opts.linkname && b4a.byteLength(opts.linkname) > 100 ? null : (b4a.write(buf, name), b4a.write(buf, encodeOct(opts.mode & 4095, 6), 100), b4a.write(buf, encodeOct(opts.uid, 6), 108), b4a.write(buf, encodeOct(opts.gid, 6), 116), encodeSize(opts.size, buf, 124), b4a.write(buf, encodeOct(opts.mtime.getTime() / 1e3 | 0, 11), 136), buf[156] = 48 + toTypeflag(opts.type), opts.linkname && b4a.write(buf, opts.linkname, 157), b4a.copy(USTAR_MAGIC, buf, 257), b4a.copy(USTAR_VER, buf, 263), opts.uname && b4a.write(buf, opts.uname, 265), opts.gname && b4a.write(buf, opts.gname, 297), b4a.write(buf, encodeOct(opts.devmajor || 0, 6), 329), b4a.write(buf, encodeOct(opts.devminor || 0, 6), 337), prefix && b4a.write(buf, prefix, 345), b4a.write(buf, encodeOct(cksum(buf), 6), 148), buf);
+		return b4a.byteLength(name) > 100 || b4a.byteLength(prefix) > 155 || opts.linkname && b4a.byteLength(opts.linkname) > 100 ? null : (b4a.write(buf, name), b4a.write(buf, encodeOct(opts.mode & 4095, 6), 100), b4a.write(buf, encodeOct(opts.uid, 6), 108), b4a.write(buf, encodeOct(opts.gid, 6), 116), encodeSize(opts.size, buf, 124), encodeSize(Math.floor(opts.mtime.getTime() / 1e3) || 0, buf, 136), buf[156] = 48 + toTypeflag(opts.type), opts.linkname && b4a.write(buf, opts.linkname, 157), b4a.copy(USTAR_MAGIC, buf, 257), b4a.copy(USTAR_VER, buf, 263), opts.uname && b4a.write(buf, opts.uname, 265), opts.gname && b4a.write(buf, opts.gname, 297), b4a.write(buf, encodeOct(opts.devmajor || 0, 6), 329), b4a.write(buf, encodeOct(opts.devminor || 0, 6), 337), prefix && b4a.write(buf, prefix, 345), b4a.write(buf, encodeOct(cksum(buf), 6), 148), buf);
 	}, exports.decode = function(buf, filenameEncoding, allowUnknownFormat) {
 		let typeflag = buf[156] === 0 ? 0 : buf[156] - 48, name = decodeStr(buf, 0, 100, filenameEncoding), mode = decodeOct(buf, 100, 8), uid = decodeOct(buf, 108, 8), gid = decodeOct(buf, 116, 8), size = decodeOct(buf, 124, 12), mtime = decodeOct(buf, 136, 12), type = toType(typeflag), linkname = buf[157] === 0 ? null : decodeStr(buf, 157, 100, filenameEncoding), uname = decodeStr(buf, 265, 32), gname = decodeStr(buf, 297, 32), devmajor = decodeOct(buf, 329, 8), devminor = decodeOct(buf, 337, 8), c = cksum(buf);
 		if (c === 256) return null;
@@ -54819,11 +54820,11 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		return val = val.toString(8), val.length > n ? "7777777777777777777".slice(0, n) + " " : "0000000000000000000".slice(0, n - val.length) + val + " ";
 	}
 	function encodeSizeBin(num, buf, off) {
-		buf[off] = 128;
+		buf[off] = num < 0 ? 255 : 128;
 		for (let i = 11; i > 0; i--) buf[off + i] = num & 255, num = Math.floor(num / 256);
 	}
 	function encodeSize(num, buf, off) {
-		num.toString(8).length > 11 ? encodeSizeBin(num, buf, off) : b4a.write(buf, encodeOct(num, 11), off);
+		num < 0 || num.toString(8).length > 11 ? encodeSizeBin(num, buf, off) : b4a.write(buf, encodeOct(num, 11), off);
 	}
 	function parse256(buf) {
 		let positive;
@@ -54837,7 +54838,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		}
 		let sum = 0, l = tuple.length;
 		for (i = 0; i < l; i++) sum += tuple[i] * 256 ** i;
-		return positive ? sum : -1 * sum;
+		return positive ? sum : -(sum + 1);
 	}
 	function decodeOct(val, offset, length) {
 		if (val = val.subarray(offset, offset + length), offset = 0, val[offset] & 128) return parse256(val);
@@ -54886,7 +54887,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		}
 	}, Source = class extends Readable {
 		constructor(self, header, offset) {
-			super(), this.header = header, this.offset = offset, this._parent = self;
+			super(), this.header = header, this.offset = offset, this._parent = self, this.on("error", noop);
 		}
 		_read(cb) {
 			this.header.size === 0 && this.push(null), this._parent._stream === this && this._parent._update(), cb(null);
@@ -54902,7 +54903,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		}
 	}, Extract = class extends Writable {
 		constructor(opts) {
-			super(opts), opts ||= {}, this._buffer = new BufferList(), this._offset = 0, this._header = null, this._stream = null, this._missing = 0, this._longHeader = !1, this._callback = noop, this._locked = !1, this._finished = !1, this._pax = null, this._paxGlobal = null, this._gnuLongPath = null, this._gnuLongLinkPath = null, this._filenameEncoding = opts.filenameEncoding || "utf-8", this._allowUnknownFormat = !!opts.allowUnknownFormat, this._unlockBound = this._unlock.bind(this);
+			super(opts), opts ||= {}, this._buffer = new BufferList(), this._offset = 0, this._header = null, this._stream = null, this._missing = 0, this._longHeader = !1, this._callback = noop, this._locked = !1, this._updating = !1, this._finished = !1, this._pax = null, this._paxGlobal = null, this._gnuLongPath = null, this._gnuLongLinkPath = null, this._filenameEncoding = opts.filenameEncoding || "utf-8", this._allowUnknownFormat = !!opts.allowUnknownFormat, this._unlockBound = this._unlock.bind(this);
 		}
 		_unlock(err) {
 			this._locked = !1, err ? (this.destroy(err), this._continueWrite(err)) : this._update();
@@ -54936,9 +54937,9 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 					this._gnuLongLinkPath = headers.decodeLongPath(buf, this._filenameEncoding);
 					break;
 				case "pax-global-header":
-					this._paxGlobal = headers.decodePax(buf);
+					this._paxGlobal = validatePax(headers.decodePax(buf));
 					break;
-				case "pax-header": this._pax = this._paxGlobal === null ? headers.decodePax(buf) : Object.assign({}, this._paxGlobal, headers.decodePax(buf));
+				case "pax-header": this._pax = this._paxGlobal === null ? validatePax(headers.decodePax(buf)) : Object.assign({}, this._paxGlobal, validatePax(headers.decodePax(buf)));
 			}
 		}
 		_consumeLongHeader() {
@@ -54962,9 +54963,15 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			return new Source(this, this._header, this._offset);
 		}
 		_update() {
+			if (this._updating) return;
+			this._updating = !0;
+			let done = this._consume();
+			this._updating = !1, done && this._continueWrite(null);
+		}
+		_consume() {
 			for (; this._buffer.buffered > 0 && !this.destroying;) if (this._missing > 0) {
 				if (this._stream !== null) {
-					if (this._consumeStream() === !1) return;
+					if (this._consumeStream() === !1) return !1;
 					continue;
 				}
 				if (this._longHeader === !0) {
@@ -54976,9 +54983,9 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 				ignore !== null && (this._missing -= ignore.byteLength);
 			} else {
 				if (this._buffer.buffered < 512) break;
-				if (this._stream !== null || this._consumeHeader() === !1) return;
+				if (this._stream !== null || this._consumeHeader() === !1) return !1;
 			}
-			this._continueWrite(null);
+			return !0;
 		}
 		_continueWrite(err) {
 			let cb = this._callback;
@@ -55061,6 +55068,13 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		return new Extract(opts);
 	};
 	function noop() {}
+	function validatePax(pax) {
+		if (hasNull(pax.path) || hasNull(pax.linkpath)) throw Error("Invalid tar header: pax path contains a null byte.");
+		return pax;
+	}
+	function hasNull(str) {
+		return typeof str == "string" && str.indexOf("\0") !== -1;
+	}
 	function overflow(size) {
 		return size &= 511, size && 512 - size;
 	}
@@ -55101,7 +55115,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			if (this._openCallback = null, cb !== null) {
 				if (this._pack.destroying) return cb(Error("pack stream destroyed"));
 				if (this._pack._finalized) return cb(Error("pack stream is already finalized"));
-				this._pack._stream = this, this._isLinkname || this._pack._encode(this.header), this._isVoid && (this._finish(), this._continuePack(null)), cb(null);
+				this._pack._stream = this, this._isLinkname || this._pack._encode(this.header), this._isVoid && !this._isLinkname && (this._finish(), this._continuePack(null)), cb(null);
 			}
 		}
 		_write(data, cb) {
@@ -56371,7 +56385,7 @@ var bind, bindable, before_after_hook_default, init_before_after_hook = __esmMin
 		Collection
 	};
 }));
-// node_modules/.pnpm/@octokit+endpoint@11.0.5/node_modules/@octokit/endpoint/dist-bundle/index.js
+// node_modules/.pnpm/@octokit+endpoint@11.0.6/node_modules/@octokit/endpoint/dist-bundle/index.js
 function lowercaseKeys(object) {
 	return object ? Object.keys(object).reduce((newObj, key) => (newObj[key.toLowerCase()] = object[key], newObj), {}) : {};
 }
@@ -56477,7 +56491,7 @@ function expand(template, context) {
 			let operator = "", values = [];
 			if (operators.indexOf(expression.charAt(0)) !== -1 && (operator = expression.charAt(0), expression = expression.substr(1)), expression.split(/,/g).forEach(function(variable) {
 				var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-				values.push(getValues(context, operator, tmp[1], tmp[2] || tmp[3]));
+				values.push(...getValues(context, operator, tmp[1], tmp[2] || tmp[3]));
 			}), operator && operator !== "+") {
 				var separator = ",";
 				return operator === "?" ? separator = "&" : operator !== "#" && (separator = operator), (values.length === 0 ? "" : operator) + values.join(separator);
@@ -56877,7 +56891,7 @@ function withDefaults$1(oldEndpoint, newDefaults) {
 var defaults_default, noop$1, request, init_dist_bundle$4 = __esmMin((() => {
 	init_dist_bundle$5(), init_dist(), init_json_with_bigint(), init_dist_src$3(), defaults_default = { headers: { "user-agent": `octokit-request.js/10.0.16 ${getUserAgent()}` } }, noop$1 = () => "", request = withDefaults$1(endpoint, defaults_default);
 }));
-// node_modules/.pnpm/@octokit+graphql@9.0.5/node_modules/@octokit/graphql/dist-bundle/index.js
+// node_modules/.pnpm/@octokit+graphql@9.0.6/node_modules/@octokit/graphql/dist-bundle/index.js
 function _buildMessageForResponseErrors(data) {
 	return "Request failed due to following response errors:\n" + data.errors.map((e) => ` - ${e.message}`).join("\n");
 }
