@@ -39,7 +39,7 @@ value, warning when the two differ.
 starts.
 
 ```yaml
-- uses: buildcage/docker@1a8142a6fe143c76982405411cf41652cb247d54 # v4.4.3
+- uses: buildcage/docker@388d7a75f0cce767ce4d185ae8450e11f6097ce0 # v4.5.0
   with:
     builder-name: buildcage
     proxy-mode: restrict
