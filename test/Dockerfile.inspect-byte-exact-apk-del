@@ -3,6 +3,6 @@
 # and inspect adds its CA to the bundle for each step, so removing the bundle
 # package must still remove the bundle and the directories it leaves empty, here
 # with the database removed in the same step.
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 RUN apk del --no-cache apk-tools && rm -rf /lib/apk /etc/apk /var/log/apk.log
