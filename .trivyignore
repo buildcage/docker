@@ -260,3 +260,13 @@ GO-2026-5932
 # golang.org/x/sys/windows: integer overflow in NewNTUnicodeString, Windows only.
 # This product runs exclusively in Linux containers; the Windows package is never executed.
 CVE-2026-39824
+
+# Go net/http: DoS from a race on oversized HTTP/1 requests to a server. None
+# of the binaries flagged serves HTTP: CoreDNS serves only DNS, the CNI plugins
+# run once per network setup and listen on nothing, and buildcage-runc only
+# wraps runc.
+CVE-2026-97054
+
+# go.opentelemetry.io/otel: DoS through attribute truncation. Only CoreDNS
+# links it, and its Corefile loads no tracing plugin.
+CVE-2026-128085
