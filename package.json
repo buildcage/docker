@@ -31,8 +31,8 @@
   "devDependencies": {
     "@sigstore/protobuf-specs": "^0.5.2",
     "@types/node": "^24.13.3",
-    "@vitest/coverage-v8": "5.1.0",
-    "@vitest/expect": "5.1.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/expect": "5.1.2",
     "fast-check": "^4.9.0",
     "generate-license-file": "^4.2.5",
     "rolldown": "^1.2.0",
