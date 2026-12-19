@@ -16,7 +16,7 @@ jobs:
       # injected CA. audit records every destination, and the report's "Switch
       # to restrict mode" section lists them as allowed-https-rules.
       - name: Start Buildcage builder
-        uses: buildcage/docker@1a8142a6fe143c76982405411cf41652cb247d54 # v4.4.3
+        uses: buildcage/docker@388d7a75f0cce767ce4d185ae8450e11f6097ce0 # v4.5.0
         with:
           proxy-mode: audit
           proxy-engine: universal
@@ -45,4 +45,4 @@ jobs:
 
       - name: Show proxy report
         if: always()
-        uses: buildcage/docker/report@1a8142a6fe143c76982405411cf41652cb247d54 # v4.4.3
+        uses: buildcage/docker/report@388d7a75f0cce767ce4d185ae8450e11f6097ce0 # v4.5.0
