@@ -74,7 +74,7 @@ var Command = class {
 				val && (first ? first = !1 : cmdStr += ",", cmdStr += `${key}=${escapeProperty(val)}`);
 			}
 		}
-		return cmdStr += `::${escapeData(this.message)}`, cmdStr;
+		return cmdStr += `::${escapeData(this.message)}`;
 	}
 };
 function escapeData(s) {
@@ -1025,7 +1025,7 @@ var require_identity = __commonJSMin(((exports) => {
 		(value instanceof String || value instanceof Number || value instanceof Boolean || typeof BigInt < "u" && value instanceof BigInt) && (value = value.valueOf());
 		let { aliasDuplicateObjects, onAnchor, onTagObj, schema, sourceObjects } = ctx, ref;
 		if (aliasDuplicateObjects && value && typeof value == "object") {
-			if (ref = sourceObjects.get(value), ref) return ref.anchor ?? (ref.anchor = onAnchor(value)), new Alias.Alias(ref.anchor);
+			if (ref = sourceObjects.get(value)) return ref.anchor ?? (ref.anchor = onAnchor(value)), new Alias.Alias(ref.anchor);
 			ref = {
 				anchor: null,
 				node: null
@@ -8972,7 +8972,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				preserveMultipleSlashes,
 				normalize,
 				parts
-			}, lastSplit;
+			};
 		}
 		#levelTwoFileOptimize(file) {
 			let parts = [...file], didSomething = !1;
@@ -12470,7 +12470,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				} catch {
 					return !1;
 				}
-			}), issuers);
+			}));
 		}
 		checkPath(path) {
 			if (path.length < 1) throw new error_1.VerificationError({
