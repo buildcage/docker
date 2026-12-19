@@ -2,6 +2,6 @@
   "name": "buildcage-test-chromium",
   "private": true,
   "dependencies": {
-    "puppeteer-core": "25.19.0"
+    "puppeteer-core": "26.0.0"
   }
 }
