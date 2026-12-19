@@ -645,12 +645,12 @@ Apache License
 The following npm packages may be included in this product:
 
  - @pkgjs/parseargs@0.11.0
- - b4a@1.9.0
- - bare-buffer@3.7.3
- - bare-events@2.9.2
- - bare-fs@4.8.7
+ - b4a@1.9.1
+ - bare-buffer@3.7.4
+ - bare-events@2.10.3
+ - bare-fs@4.8.8
  - bare-stream@2.13.4
- - bare-url@2.5.8
+ - bare-url@2.7.0
  - events-universal@1.0.1
  - text-decoder@1.2.7
 
@@ -2279,7 +2279,7 @@ software or this license, under any kind of legal claim.***
 The following npm packages may be included in this product:
 
  - jackspeak@3.4.3
- - minimatch@11.0.9
+ - minimatch@11.0.10
 
 These packages each contain the following license:
 
@@ -3896,7 +3896,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - json-with-bigint@3.5.12
+ - json-with-bigint@3.5.13
 
 This package contains the following license:
 
@@ -4267,7 +4267,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 The following npm packages may be included in this product:
 
  - undici-types@7.24.6
- - undici@6.29.1
+ - undici@6.29.2
 
 These packages each contain the following license:
 
@@ -4347,7 +4347,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 The following npm package may be included in this product:
 
- - brace-expansion@5.1.0
+ - brace-expansion@5.1.2
 
 This package contains the following license:
 
@@ -4740,7 +4740,7 @@ The following npm packages may be included in this product:
 
  - @octokit/endpoint@11.0.6
  - @octokit/graphql@9.0.6
- - @octokit/request@10.0.16
+ - @octokit/request@10.0.19
 
 These packages each contain the following license:
 
@@ -5291,7 +5291,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - cross-spawn@7.0.6
+ - cross-spawn@7.1.2
 
 This package contains the following license:
 

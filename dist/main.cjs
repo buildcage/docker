@@ -7789,10 +7789,10 @@ var require_envelope = __commonJSMin(((exports) => {
 		return isNaN(str) ? str.charCodeAt(0) : parseInt(str, 10);
 	}
 	function escapeBraces(str) {
-		return str.replace(slashPattern, escSlash).replace(openPattern, escOpen).replace(closePattern, escClose).replace(commaPattern, escComma).replace(periodPattern, escPeriod);
+		return str.indexOf("\\") === -1 ? str : str.replace(slashPattern, escSlash).replace(openPattern, escOpen).replace(closePattern, escClose).replace(commaPattern, escComma).replace(periodPattern, escPeriod);
 	}
 	function unescapeBraces(str) {
-		return str.replace(escSlashPattern, "\\").replace(escOpenPattern, "{").replace(escClosePattern, "}").replace(escCommaPattern, ",").replace(escPeriodPattern, ".");
+		return str.indexOf("\0") === -1 ? str : str.replace(escSlashPattern, "\\").replace(escOpenPattern, "{").replace(escClosePattern, "}").replace(escCommaPattern, ",").replace(escPeriodPattern, ".");
 	}
 	function pushAll(target, items) {
 		for (let i = 0; i < items.length; i++) target.push(items[i]);
@@ -7886,7 +7886,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		if (n[0] === void 0 || n[1] === void 0) return N;
 		let x = numeric(n[0]), y = numeric(n[1]), width = Math.max(n[0].length, n[1].length), incr = n.length === 3 && n[2] !== void 0 ? Math.max(Math.abs(numeric(n[2])), 1) : 1, test = lte;
 		y < x && (incr *= -1, test = gte);
-		let pad = n.some(isPadded), cost = pad ? width : 1, length = 0;
+		let pad = isPadded(n[0]) || isPadded(n[1]), cost = pad ? width : 1, length = 0;
 		for (let i = x; test(i, y) && N.length < max; i += incr) {
 			if (budget.remaining -= cost, budget.remaining < 0) return;
 			let c;
@@ -8584,11 +8584,12 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 		return wpe ? n + 12 : n;
 	}, copyOptions = (o) => {
-		let copy = {};
+		let copy = Object.create(null);
 		for (let k in o) copy[k] = o[k];
 		return copy;
-	}, cachedMinimatch = (pattern, options) => {
-		let key = options ? optionsKey(options) : 0, mm = cache.get(key)?.get(pattern);
+	}, noOptions = {}, cachedMinimatch = (pattern, options) => {
+		options ||= noOptions;
+		let key = optionsKey(options), mm = cache.get(key)?.get(pattern);
 		if (mm) return mm;
 		mm = oldCache.get(key)?.get(pattern) ?? new Minimatch(pattern, copyOptions(options));
 		let weight = cacheWeight(mm);
