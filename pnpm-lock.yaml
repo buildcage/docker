@@ -196,7 +196,7 @@ importers:
         version: 5.0.1
       '@sigstore/tuf':
         specifier: ^5.0.0
-        version: 5.0.1(supports-color@7.2.0)
+        version: 5.0.2(supports-color@7.2.0)
       '@sigstore/verify':
         specifier: ^4.1.0
         version: 4.1.4
@@ -926,8 +926,8 @@ packages:
     resolution: {integrity: sha512-obt7Ukh6juytRSKFsUM0keWK/eRbasdkIh7s1ZszFFvCW1eNNeVe14EvQDsmCgfHrV41gN/y2qbAz2IiwUiFjw==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@sigstore/tuf@5.0.1':
-    resolution: {integrity: sha512-ofwYu9iXeMm85zPh0cauUXzXtIFNfHI1o9Ux1e0Eil6shsbx+8bAe58fhiU1FcHdOIxOkyDhZzD6Gu6uPnzoUg==}
+  '@sigstore/tuf@5.0.2':
+    resolution: {integrity: sha512-mGXsLzJyzm2fq7q7nM9BqISes8kPZpuGvheQ7QEgGb+G0h8+rNyzMAEqxlLy3vYv7Xdf1+Pp9myRVoz+wNxLiQ==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   '@sigstore/verify@4.1.4':
@@ -3714,7 +3714,7 @@ snapshots:
       - kerberos
       - supports-color
 
-  '@sigstore/tuf@5.0.1(supports-color@7.2.0)':
+  '@sigstore/tuf@5.0.2(supports-color@7.2.0)':
     dependencies:
       '@sigstore/protobuf-specs': 0.5.2
       tuf-js: 6.0.3(supports-color@7.2.0)
@@ -5432,7 +5432,7 @@ snapshots:
       '@sigstore/core': 4.0.2
       '@sigstore/protobuf-specs': 0.5.2
       '@sigstore/sign': 5.1.0(supports-color@7.2.0)
-      '@sigstore/tuf': 5.0.1(supports-color@7.2.0)
+      '@sigstore/tuf': 5.0.2(supports-color@7.2.0)
       '@sigstore/verify': 4.1.4
     transitivePeerDependencies:
       - kerberos

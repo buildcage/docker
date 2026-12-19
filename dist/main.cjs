@@ -10955,7 +10955,7 @@ var require_envelope = __commonJSMin(((exports) => {
 })), require_package = __commonJSMin(((exports, module) => {
 	module.exports = {
 		name: "@sigstore/tuf",
-		version: "5.0.1",
+		version: "5.0.2",
 		description: "Client for the Sigstore TUF repository",
 		main: "dist/index.js",
 		types: "dist/index.d.ts",
@@ -10976,12 +10976,12 @@ var require_envelope = __commonJSMin(((exports) => {
 		publishConfig: { provenance: !0 },
 		devDependencies: {
 			"@sigstore/jest": "^0.0.0",
-			"@tufjs/repo-mock": "^5.0.2",
+			"@tufjs/repo-mock": "^5.0.3",
 			"@types/make-fetch-happen": "^10.0.4"
 		},
 		dependencies: {
 			"@sigstore/protobuf-specs": "^0.5.2",
-			"tuf-js": "^6.0.2"
+			"tuf-js": "^6.0.3"
 		},
 		engines: { node: "^22.22.2 || ^24.15.0 || >=26.0.0" }
 	};
