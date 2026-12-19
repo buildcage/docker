@@ -479,7 +479,7 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		(value instanceof String || value instanceof Number || value instanceof Boolean || typeof BigInt < "u" && value instanceof BigInt) && (value = value.valueOf());
 		let { aliasDuplicateObjects, onAnchor, onTagObj, schema, sourceObjects } = ctx, ref;
 		if (aliasDuplicateObjects && value && typeof value == "object") {
-			if (ref = sourceObjects.get(value), ref) return ref.anchor ?? (ref.anchor = onAnchor(value)), new Alias.Alias(ref.anchor);
+			if (ref = sourceObjects.get(value)) return ref.anchor ?? (ref.anchor = onAnchor(value)), new Alias.Alias(ref.anchor);
 			ref = {
 				anchor: null,
 				node: null
@@ -4400,7 +4400,7 @@ var CMD_STRING, Command, init_command = __esmMin((() => {
 					val && (first ? first = !1 : cmdStr += ",", cmdStr += `${key}=${escapeProperty(val)}`);
 				}
 			}
-			return cmdStr += `${CMD_STRING}${escapeData(this.message)}`, cmdStr;
+			return cmdStr += `${CMD_STRING}${escapeData(this.message)}`;
 		}
 	};
 }));
@@ -6443,7 +6443,7 @@ var DecodedURL, init_proxy = __esmMin((() => {
 			});
 			return x;
 		}
-		return !Number.isNaN(x) && opts?.clamp === !0 ? (x = Math.min(Math.max(x, lowerBound), upperBound), x = Math.floor(x) % 2 == 0 ? Math.floor(x) : Math.ceil(x), x) : Number.isNaN(x) || x === 0 && Object.is(0, x) || x === 1e400 || x === -1e400 ? 0 : (x = webidl.util.IntegerPart(x), x %= 2 ** bitLength, signedness === "signed" && x >= 2 ** bitLength - 1 ? x - 2 ** bitLength : x);
+		return !Number.isNaN(x) && opts?.clamp === !0 ? (x = Math.min(Math.max(x, lowerBound), upperBound), x = Math.floor(x) % 2 == 0 ? Math.floor(x) : Math.ceil(x)) : Number.isNaN(x) || x === 0 && Object.is(0, x) || x === 1e400 || x === -1e400 ? 0 : (x = webidl.util.IntegerPart(x), x %= 2 ** bitLength, signedness === "signed" && x >= 2 ** bitLength - 1 ? x - 2 ** bitLength : x);
 	}, webidl.util.IntegerPart = function(n) {
 		let r = Math.floor(Math.abs(n));
 		return n < 0 ? -1 * r : r;
@@ -7036,7 +7036,7 @@ var DecodedURL, init_proxy = __esmMin((() => {
 	}
 	function buildContentRange(rangeStart, rangeEnd, fullLength) {
 		let contentRange = "bytes ";
-		return contentRange += isomorphicEncode(`${rangeStart}`), contentRange += "-", contentRange += isomorphicEncode(`${rangeEnd}`), contentRange += "/", contentRange += isomorphicEncode(`${fullLength}`), contentRange;
+		return contentRange += isomorphicEncode(`${rangeStart}`), contentRange += "-", contentRange += isomorphicEncode(`${rangeEnd}`), contentRange += "/", contentRange += isomorphicEncode(`${fullLength}`);
 	}
 	var InflateStream = class extends Transform {
 		#zlibOptions;
@@ -7381,7 +7381,7 @@ var DecodedURL, init_proxy = __esmMin((() => {
 	function parseMultipartFormDataName(input, position) {
 		assert(input[position.position - 1] === 34);
 		let name = collectASequenceOfBytes((char) => char !== 10 && char !== 13 && char !== 34, input, position);
-		return input[position.position] === 34 ? (position.position++, name = new TextDecoder().decode(name).replace(/%0A/gi, "\n").replace(/%0D/gi, "\r").replace(/%22/g, "\""), name) : null;
+		return input[position.position] === 34 ? (position.position++, name = new TextDecoder().decode(name).replace(/%0A/gi, "\n").replace(/%0D/gi, "\r").replace(/%22/g, "\"")) : null;
 	}
 	function collectASequenceOfBytes(condition, input, position) {
 		let start = position.position;
@@ -12231,7 +12231,7 @@ ${pendingInterceptorsFormatter.format(pending)}
 				parsed !== "failure" && (dataURL += serializeAMimeType(parsed)), dataURL += ";base64,";
 				let decoder = new StringDecoder("latin1");
 				for (let chunk of bytes) dataURL += btoa(decoder.write(chunk));
-				return dataURL += btoa(decoder.end()), dataURL;
+				return dataURL += btoa(decoder.end());
 			}
 			case "Text": {
 				let encoding = "failure";
@@ -12245,7 +12245,7 @@ ${pendingInterceptorsFormatter.format(pending)}
 			case "BinaryString": {
 				let binaryString = "", decoder = new StringDecoder("latin1");
 				for (let chunk of bytes) binaryString += decoder.write(chunk);
-				return binaryString += decoder.end(), binaryString;
+				return binaryString += decoder.end();
 			}
 		}
 	}
@@ -20445,7 +20445,7 @@ var DEFAULT_TLS_SETTINGS, ReportTransform, NodeHttpClient, init_nodeHttpClient =
 			try {
 				let useExpectContinue = hasExpectContinue(request), knownBodyLength = useExpectContinue && typeof requestBody != "function" ? getBodyLength(requestBody ?? null) : null;
 				knownBodyLength === 0 && (removeExpectContinueHeader(request), useExpectContinue = !1), useExpectContinue || (body = prepareRequestBody(request, !1));
-				let result = useExpectContinue ? await this.makeRequestWithExpectContinue(request, abortController, () => (body = prepareRequestBody(request, !0), body), knownBodyLength) : await this.makeRequest(request, abortController, body);
+				let result = useExpectContinue ? await this.makeRequestWithExpectContinue(request, abortController, () => body = prepareRequestBody(request, !0), knownBodyLength) : await this.makeRequest(request, abortController, body);
 				requestComplete = result.requestComplete;
 				let res = result.response, headers = getResponseHeaders(res), response = {
 					status: res.statusCode ?? 0,
@@ -22199,7 +22199,7 @@ function wrapAbortSignalLikePolicy() {
 			request.abortSignal = abortSignal;
 			let response;
 			try {
-				return response = await next(request), response;
+				return response = await next(request);
 			} finally {
 				request.abortSignal = originalAbortSignal, cleanup && cleanupOnRequestResponseCompletion(response, cleanup);
 			}
@@ -22226,7 +22226,7 @@ function createDefaultHttpClient() {
 	return { async sendRequest(request) {
 		let originalAbortSignal = request.abortSignal, { abortSignal, cleanup } = originalAbortSignal ? wrapAbortSignalLike(originalAbortSignal) : {}, response;
 		try {
-			return request.abortSignal = abortSignal, response = await client.sendRequest(request), response;
+			return request.abortSignal = abortSignal, response = await client.sendRequest(request);
 		} finally {
 			request.abortSignal = originalAbortSignal, cleanup && cleanupOnRequestResponseCompletion(response, cleanup);
 		}
@@ -22364,7 +22364,7 @@ function bearerTokenAuthenticationPolicy(options) {
 					response,
 					getAccessToken,
 					logger
-				}), shouldSendRequest && (await disposeResponseBody(response), [response, error] = await trySendRequest(request, next)), isChallengeResponse(response) && (claims = getCaeChallengeClaims(response.headers.get("WWW-Authenticate") ?? ""), claims))) {
+				}), shouldSendRequest && (await disposeResponseBody(response), [response, error] = await trySendRequest(request, next)), isChallengeResponse(response) && (claims = getCaeChallengeClaims(response.headers.get("WWW-Authenticate") ?? "")))) {
 					let parsedClaim;
 					try {
 						parsedClaim = atob(claims);
@@ -22969,8 +22969,8 @@ function getOperationResponseMap(parsedResponse) {
 	return operationSpec && (result = operationInfo?.operationResponseGetter ? operationInfo?.operationResponseGetter(operationSpec, parsedResponse) : operationSpec.responses[parsedResponse.status]), result;
 }
 function shouldDeserializeResponse(parsedResponse) {
-	let shouldDeserialize = getOperationRequestInfo(parsedResponse.request)?.shouldDeserialize, result;
-	return result = shouldDeserialize === void 0 ? !0 : typeof shouldDeserialize == "boolean" ? shouldDeserialize : shouldDeserialize(parsedResponse), result;
+	let shouldDeserialize = getOperationRequestInfo(parsedResponse.request)?.shouldDeserialize;
+	return shouldDeserialize === void 0 ? !0 : typeof shouldDeserialize == "boolean" ? shouldDeserialize : shouldDeserialize(parsedResponse);
 }
 async function deserializeResponseBody(jsonContentTypes, xmlContentTypes, response, options, parseXML) {
 	let parsedResponse = await parse$2(jsonContentTypes, xmlContentTypes, response, options, parseXML);
@@ -23080,8 +23080,8 @@ function getStreamingResponseStatusCodes(operationSpec) {
 	return result;
 }
 function getPathStringFromParameter(parameter) {
-	let { parameterPath, mapper } = parameter, result;
-	return result = typeof parameterPath == "string" ? parameterPath : Array.isArray(parameterPath) ? parameterPath.join(".") : mapper.serializedName, result;
+	let { parameterPath, mapper } = parameter;
+	return typeof parameterPath == "string" ? parameterPath : Array.isArray(parameterPath) ? parameterPath.join(".") : mapper.serializedName;
 }
 var init_interfaceHelpers = __esmMin((() => {
 	init_serializer();
@@ -23184,7 +23184,7 @@ var init_pipeline = __esmMin((() => {
 }));
 // node_modules/.pnpm/@azure+core-client@1.11.2_supports-color@7.2.0/node_modules/@azure/core-client/dist/esm/httpClientCache.js
 function getCachedDefaultHttpClient$1() {
-	return cachedHttpClient ||= createDefaultHttpClient(), cachedHttpClient;
+	return cachedHttpClient ||= createDefaultHttpClient();
 }
 var cachedHttpClient, init_httpClientCache = __esmMin((() => {
 	init_esm$7();
@@ -23197,7 +23197,7 @@ function getRequestUrl(baseUri, operationSpec, operationArguments, fallbackObjec
 		operationSpec.path === "/{nextLink}" && path.startsWith("/") && (path = path.substring(1)), isAbsoluteUrl(path) ? (requestUrl = path, isAbsolutePath = !0) : requestUrl = appendPath(requestUrl, path);
 	}
 	let { queryParams, sequenceParams } = calculateQueryParameters(operationSpec, operationArguments, fallbackObject);
-	return requestUrl = appendQueryParams(requestUrl, queryParams, sequenceParams, isAbsolutePath), requestUrl;
+	return requestUrl = appendQueryParams(requestUrl, queryParams, sequenceParams, isAbsolutePath);
 }
 function replaceAll(input, replacements) {
 	let result = input;
@@ -25751,7 +25751,7 @@ function replaceEntitiesValue$1(val, tagName, jPath) {
 	return this.entityDecoder.decode(val);
 }
 function saveTextToParentTag(textData, parentNode, matcher, isLeafNode) {
-	return textData &&= (isLeafNode === void 0 && (isLeafNode = parentNode.child.length === 0), textData = this.parseTextData(textData, parentNode.tagname, matcher, !1, parentNode[":@"] ? Object.keys(parentNode[":@"]).length !== 0 : !1, isLeafNode), textData !== void 0 && textData !== "" && parentNode.add(this.options.textNodeName, textData), ""), textData;
+	return textData &&= (isLeafNode === void 0 && (isLeafNode = parentNode.child.length === 0), textData = this.parseTextData(textData, parentNode.tagname, matcher, !1, parentNode[":@"] ? Object.keys(parentNode[":@"]).length !== 0 : !1, isLeafNode), textData !== void 0 && textData !== "" && parentNode.add(this.options.textNodeName, textData), "");
 }
 function isItStopNode() {
 	return this.stopNodeExpressionsSet.size !== 0 && this.matcher.matchesAny(this.stopNodeExpressionsSet);
@@ -26120,7 +26120,7 @@ function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qName
 	if (!Array.isArray(arr)) {
 		if (arr != null) {
 			let text = valToStr(arr);
-			return text = replaceEntitiesValue(text, options), text;
+			return text = replaceEntitiesValue(text, options);
 		}
 		return "";
 	}
@@ -27493,7 +27493,7 @@ var StructuredMessageDecodingStream, init_StructuredMessageDecodingStream = __es
 }));
 // node_modules/.pnpm/@azure+storage-common@12.5.0_@azure+core-client@1.11.2_supports-color@7.2.0__supports-color@7.2.0/node_modules/@azure/storage-common/dist/esm/cache.js
 function getCachedDefaultHttpClient() {
-	return _defaultHttpClient ||= createDefaultHttpClient(), _defaultHttpClient;
+	return _defaultHttpClient ||= createDefaultHttpClient();
 }
 var _defaultHttpClient, init_cache = __esmMin((() => {
 	init_esm$7();
@@ -43136,7 +43136,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			let set = this.set;
 			this.debug(this.pattern, "set", set);
 			let filename;
-			for (let i = f.length - 1; i >= 0 && (filename = f[i], !filename); i--);
+			for (let i = f.length - 1; i >= 0 && !(filename = f[i]); i--);
 			for (let i = 0; i < set.length; i++) {
 				let pattern = set[i], file = f;
 				if (options.matchBase && pattern.length === 1 && (file = [filename]), this.matchOne(file, pattern, partial)) return options.flipNegate ? !0 : !this.negate;
@@ -44497,7 +44497,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 })), require_polyfills = __commonJSMin(((exports, module) => {
 	var constants = require("constants"), origCwd = process.cwd, cwd = null, platform = process.env.GRACEFUL_FS_PLATFORM || process.platform;
 	process.cwd = function() {
-		return cwd ||= origCwd.call(process), cwd;
+		return cwd ||= origCwd.call(process);
 	};
 	try {
 		process.cwd();
@@ -48077,7 +48077,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 				else await new Promise(next);
 			}
 		} catch (err) {
-			throw error = aggregateTwoErrors(error, err), error;
+			throw error = aggregateTwoErrors(error, err);
 		} finally {
 			(error || options?.destroyOnReturn !== !1) && (error === void 0 || stream._readableState.autoDestroy) ? destroyImpl.destroyer(stream, null) : (stream.off("readable", next), cleanup());
 		}
@@ -52994,7 +52994,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		var files = [];
 		return data.forEach(function(obj) {
 			("src" in obj || "dest" in obj) && files.push(obj);
-		}), files.length === 0 ? [] : (files = _(files).chain().forEach(function(obj) {
+		}), files.length === 0 ? [] : files = _(files).chain().forEach(function(obj) {
 			"src" in obj && obj.src && (obj.src = Array.isArray(obj.src) ? flatten(obj.src) : [obj.src]);
 		}).map(function(obj) {
 			var expandOptions = Object.assign({}, obj);
@@ -53018,7 +53018,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 					return "result" in fn || (src = obj.src, src = Array.isArray(src) ? flatten(src) : [src], fn.result = file.expand(expandOptions, src)), fn.result;
 				}
 			}), "dest" in result && (result.dest = obj.dest), result;
-		}).flatten().value(), files);
+		}).flatten().value();
 	};
 })), require_archiver_utils = __commonJSMin(((exports, module) => {
 	var fs = require_graceful_fs(), path = require("path"), isStream = require_is_stream(), lazystream = require_lazystream(), normalizePath = require_normalize_path(), defaults = require_defaults();
@@ -53035,7 +53035,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			}), callback(null, buf);
 		});
 	}, utils.dateify = function(dateish) {
-		return dateish ||= new Date(), dateish = dateish instanceof Date ? dateish : typeof dateish == "string" ? new Date(dateish) : new Date(), dateish;
+		return dateish ||= new Date(), dateish = dateish instanceof Date ? dateish : typeof dateish == "string" ? new Date(dateish) : new Date();
 	}, utils.defaults = function(object, source, guard) {
 		var args = arguments;
 		return args[0] = args[0] || {}, defaults(...args);
@@ -54118,11 +54118,11 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		}
 		end(data) {
 			let result = "";
-			return data && (result = this.push(data)), result += this.decoder.flush(), result;
+			return data && (result = this.push(data)), result += this.decoder.flush();
 		}
 	};
 	function normalizeEncoding(encoding) {
-		switch (encoding = encoding.toLowerCase(), encoding) {
+		switch (encoding = encoding.toLowerCase()) {
 			case "utf8":
 			case "utf-8": return "utf8";
 			case "ucs2":
@@ -59103,7 +59103,7 @@ var init_github = __esmMin((() => {
 	var toStr = Object.prototype.toString;
 	module.exports = function(value) {
 		var str = toStr.call(value), isArgs = str === "[object Arguments]";
-		return isArgs ||= str !== "[object Array]" && typeof value == "object" && !!value && typeof value.length == "number" && value.length >= 0 && toStr.call(value.callee) === "[object Function]", isArgs;
+		return isArgs ||= str !== "[object Array]" && typeof value == "object" && !!value && typeof value.length == "number" && value.length >= 0 && toStr.call(value.callee) === "[object Function]";
 	};
 })), require_implementation$4 = __commonJSMin(((exports, module) => {
 	var keysShim;
@@ -59347,7 +59347,7 @@ var init_github = __esmMin((() => {
 		}
 		if (isElement(obj)) {
 			for (var s = "<" + $toLowerCase.call(String(obj.nodeName)), attrs = obj.attributes || [], i = 0; i < attrs.length; i++) s += " " + attrs[i].name + "=" + wrapQuotes(quote(attrs[i].value), "double", opts);
-			return s += ">", obj.childNodes && obj.childNodes.length && (s += "..."), s += "</" + $toLowerCase.call(String(obj.nodeName)) + ">", s;
+			return s += ">", obj.childNodes && obj.childNodes.length && (s += "..."), s += "</" + $toLowerCase.call(String(obj.nodeName)) + ">";
 		}
 		if (isArray(obj)) {
 			if (obj.length === 0) return "[]";
@@ -62007,7 +62007,7 @@ var init_github = __esmMin((() => {
 				requiredExtraSize: zip64Mode ? 20 : 12
 			}, function(matchedChunk, sizeSoFar) {
 				var vars = self._readDataDescriptor(matchedChunk, zip64Mode), compressedSizeMatches = vars.compressedSize === sizeSoFar;
-				if (!zip64Mode && !compressedSizeMatches && sizeSoFar >= FOUR_GIGS) for (var overflown = sizeSoFar - FOUR_GIGS; overflown >= 0 && (compressedSizeMatches = vars.compressedSize === overflown, !compressedSizeMatches);) overflown -= FOUR_GIGS;
+				if (!zip64Mode && !compressedSizeMatches && sizeSoFar >= FOUR_GIGS) for (var overflown = sizeSoFar - FOUR_GIGS; overflown >= 0 && !(compressedSizeMatches = vars.compressedSize === overflown);) overflown -= FOUR_GIGS;
 				if (compressedSizeMatches) {
 					self.state = states.FILE_DATA_END;
 					var sliceOffset = zip64Mode ? 24 : 16;
