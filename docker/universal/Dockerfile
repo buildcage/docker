@@ -70,9 +70,11 @@ LABEL org.opencontainers.image.title="buildcage" \
       io.github.buildcage.report-source="true"
 # report finds this container by this label; must match src/report/report-source.ts.
 
-# apk add leaves an installed package alone, so without this the CA bundle
-# stays as old as the base image and keeps trusting roots since withdrawn.
-RUN apk add --no-cache --upgrade ca-certificates-bundle
+# apk add leaves an installed package alone, so without this every package the
+# base ships, the CA bundle and OpenSSL among them, stays as old as the base
+# image: the CA bundle keeps trusting roots since withdrawn, and a security fix
+# Alpine has published waits for the base image to be reissued.
+RUN apk upgrade --no-cache
 
 RUN apk add --no-cache \
       s6-overlay \
