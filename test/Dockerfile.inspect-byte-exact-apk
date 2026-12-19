@@ -2,7 +2,7 @@
 # apk keeps a bundle under /etc that differs from its record, and inspect adds
 # its CA to the bundle for each step, so an upgrade must still replace it as it
 # would under any engine.
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Records an older version, so the upgrade below happens whatever the
 # repository holds by the time this runs.
