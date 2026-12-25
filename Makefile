@@ -73,7 +73,7 @@ help:
 MOBY_PROFILES_SECCOMP_VERSION ?= v0.3.0
 
 # renovate: datasource=docker depName=eclipse-temurin
-TEST_TEMURIN_PKCS12_IMAGE ?= eclipse-temurin:21@sha256:4d06038800655fe1211760cd561de70ef2ed7a47f5d69255e9834414602b7026
+TEST_TEMURIN_PKCS12_IMAGE ?= eclipse-temurin:21@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
 # renovate: datasource=docker depName=eclipse-temurin
 TEST_TEMURIN_JKS_IMAGE ?= eclipse-temurin:17@sha256:b64592d40959b4d13b218f6b06b9ab219ff8aa3dad61efd3b5f519ba4d72ef92
 
