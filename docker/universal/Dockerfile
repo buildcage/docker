@@ -57,11 +57,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 # The final image's qjs alone, for make test_unit_qjs, so the tests skip the
 # builds above. The final image does not build from it.
-FROM moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c AS qjs-test
+FROM moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c AS qjs-test
 RUN apk add --no-cache quickjs-ng
 
 # Final image
-FROM moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+FROM moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
 LABEL org.opencontainers.image.title="buildcage" \
       org.opencontainers.image.description="Secure Docker build environment with network access control" \
