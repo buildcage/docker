@@ -7589,7 +7589,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		while (value > 0);
 		return bytes;
 	}
-})), require_key$2 = __commonJSMin(((exports, module, this$20) => {
+})), require_key$3 = __commonJSMin(((exports, module, this$20) => {
 	var __importDefault = this$20 && this$20.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
@@ -7694,12 +7694,12 @@ var require_envelope = __commonJSMin(((exports) => {
 			bitString
 		]);
 	} }, isHex = (key) => /^[0-9a-fA-F]+$/.test(key);
-})), require_key$1 = __commonJSMin(((exports, module, this$19) => {
+})), require_key$2 = __commonJSMin(((exports, module, this$19) => {
 	var __importDefault = this$19 && this$19.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Key = void 0;
-	let util_1 = __importDefault(require("util")), error_1 = require_error$5(), utils_1 = require_utils(), key_1 = require_key$2();
+	let util_1 = __importDefault(require("util")), error_1 = require_error$5(), utils_1 = require_utils(), key_1 = require_key$3();
 	exports.Key = class Key {
 		keyID;
 		keyType;
@@ -9405,7 +9405,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Root = void 0;
-	let util_1 = __importDefault(require("util")), base_1 = require_base(), error_1 = require_error$5(), key_1 = require_key$1(), role_1 = require_role(), utils_1 = require_utils();
+	let util_1 = __importDefault(require("util")), base_1 = require_base(), error_1 = require_error$5(), key_1 = require_key$2(), role_1 = require_role(), utils_1 = require_utils();
 	exports.Root = class Root extends base_1.Signed {
 		type = base_1.MetadataKind.Root;
 		keys;
@@ -9570,7 +9570,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Delegations = void 0;
-	let util_1 = __importDefault(require("util")), error_1 = require_error$5(), key_1 = require_key$1(), role_1 = require_role(), utils_1 = require_utils();
+	let util_1 = __importDefault(require("util")), error_1 = require_error$5(), key_1 = require_key$2(), role_1 = require_role(), utils_1 = require_utils();
 	exports.Delegations = class Delegations {
 		keys;
 		roles;
@@ -9851,7 +9851,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			return file_1.TargetFile;
 		}
 	});
-	var key_1 = require_key$1();
+	var key_1 = require_key$2();
 	Object.defineProperty(exports, "Key", {
 		enumerable: !0,
 		get: function() {
@@ -12380,6 +12380,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	}
 	function createCertAuthority(ca) {
 		return {
+			uri: ca.uri,
 			certChain: ca.certChain.certificates.map((cert) => core_1.X509Certificate.parse(Buffer.from(cert.rawBytes))),
 			validFor: {
 				start: ca.validFor?.start || BEGINNING_OF_TIME,
@@ -12401,15 +12402,33 @@ var require_envelope = __commonJSMin(((exports) => {
 		};
 	}
 })), require_certificate = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.CertificateChainVerifier = void 0, exports.verifyCertificateChain = verifyCertificateChain;
-	let error_1 = require_error(), trust_1 = require_trust();
-	function verifyCertificateChain(timestamp, leaf, certificateAuthorities) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.CertificateChainVerifier = void 0, exports.verifySigningCertificateProfile = verifySigningCertificateProfile, exports.verifyCertificateChain = verifyCertificateChain;
+	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust(), EXTENSION_OID_EXTENDED_KEY_USAGE = "2.5.29.37", EKU_OID_CODE_SIGNING = "1.3.6.1.5.5.7.3.3", SUPPORTED_CRITICAL_EXTENSIONS = new Set([
+		"2.5.29.14",
+		"2.5.29.15",
+		"2.5.29.17",
+		"2.5.29.19",
+		EXTENSION_OID_EXTENDED_KEY_USAGE,
+		core_1.EXTENSION_OID_SCT
+	]);
+	function verifySigningCertificateProfile(leaf) {
+		if (!leaf.extKeyUsage?.digitalSignature) throw new error_1.VerificationError({
+			code: "CERTIFICATE_ERROR",
+			message: "signing certificate is missing digitalSignature key usage"
+		});
+		if (!(leaf.extension(EXTENSION_OID_EXTENDED_KEY_USAGE)?.valueObj.subs[0]?.subs || []).map((sub) => sub.toOID()).includes(EKU_OID_CODE_SIGNING)) throw new error_1.VerificationError({
+			code: "CERTIFICATE_ERROR",
+			message: "signing certificate is missing codeSigning extended key usage"
+		});
+	}
+	function verifyCertificateChain(timestamp, leaf, certificateAuthorities, purpose) {
 		let cas = (0, trust_1.filterCertAuthorities)(certificateAuthorities, timestamp), error;
 		for (let ca of cas) try {
 			return new CertificateChainVerifier({
 				trustedCerts: ca.certChain,
 				untrustedCert: leaf,
-				timestamp
+				timestamp,
+				purpose
 			}).verify();
 		} catch (err) {
 			error = err;
@@ -12425,8 +12444,9 @@ var require_envelope = __commonJSMin(((exports) => {
 		trustedCerts;
 		localCerts;
 		timestamp;
+		purpose;
 		constructor(opts) {
-			this.untrustedCert = opts.untrustedCert, this.trustedCerts = opts.trustedCerts, this.localCerts = dedupeCertificates([...opts.trustedCerts, opts.untrustedCert]), this.timestamp = opts.timestamp;
+			this.untrustedCert = opts.untrustedCert, this.trustedCerts = opts.trustedCerts, this.localCerts = dedupeCertificates([...opts.trustedCerts, opts.untrustedCert]), this.timestamp = opts.timestamp, this.purpose = opts.purpose;
 		}
 		verify() {
 			let certificatePath = this.sort();
@@ -12477,6 +12497,58 @@ var require_envelope = __commonJSMin(((exports) => {
 			if (path.length < 1) throw new error_1.VerificationError({
 				code: "CERTIFICATE_ERROR",
 				message: "certificate chain must contain at least one certificate"
+			});
+			let requiredEKU = this.purpose === "timestamping" ? "1.3.6.1.5.5.7.3.8" : this.purpose === "code-signing" ? EKU_OID_CODE_SIGNING : void 0;
+			for (let [index, cert] of path.entries()) {
+				let seen = new Set();
+				for (let extension of cert.extensions) {
+					if (extension.subs.length !== 2 && extension.subs.length !== 3 || !extension.subs[extension.subs.length - 1].tag.isOctetString()) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: "invalid certificate extension"
+					});
+					let oid = extension.subs[0].toOID();
+					if (seen.has(oid)) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: `duplicate certificate extension: ${oid}`
+					});
+					if (seen.add(oid), extension.subs.length === 3 && extension.subs[1].toBoolean() && !SUPPORTED_CRITICAL_EXTENSIONS.has(oid)) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: `unsupported critical certificate extension: ${oid}`
+					});
+				}
+				let eku = cert.extension(EXTENSION_OID_EXTENDED_KEY_USAGE);
+				if (eku) {
+					if (!requiredEKU && eku.critical) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: "cannot verify critical extended key usage without a purpose"
+					});
+					let sequence = eku.valueObj.subs[0];
+					if (!sequence || !sequence.tag.isUniversal() || sequence.tag.number !== 16 || sequence.subs.length === 0) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: "invalid extended key usage"
+					});
+					let usages = sequence.subs.map((usage) => usage.toOID());
+					if (requiredEKU && !usages.includes(requiredEKU) && !usages.includes("2.5.29.37.0")) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: "certificate extended key usage does not permit this purpose"
+					});
+					if (index === 0 && this.purpose === "timestamping" && (!eku.critical || usages.length !== 1 || usages[0] !== requiredEKU)) throw new error_1.VerificationError({
+						code: "CERTIFICATE_ERROR",
+						message: "invalid timestamping extended key usage"
+					});
+				} else if (index === 0 && this.purpose === "timestamping") throw new error_1.VerificationError({
+					code: "CERTIFICATE_ERROR",
+					message: "missing timestamping extended key usage"
+				});
+			}
+			let leafKeyUsage = path[0].extKeyUsage;
+			if (this.purpose && leafKeyUsage && !leafKeyUsage.digitalSignature && (this.purpose !== "timestamping" || leafKeyUsage.valueObj.subs[0].toBitString()[1] !== 1)) throw new error_1.VerificationError({
+				code: "CERTIFICATE_ERROR",
+				message: "certificate key usage does not permit digital signatures"
+			});
+			if (path.length > 1 && path[0].extBasicConstraints?.isCA) throw new error_1.VerificationError({
+				code: "CERTIFICATE_ERROR",
+				message: "leaf certificate must not be a CA"
 			});
 			if (!path.slice(1).every((cert) => cert.isCA)) throw new error_1.VerificationError({
 				code: "CERTIFICATE_ERROR",
@@ -12530,7 +12602,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			return sct.logID;
 		});
 	}
-})), require_key = __commonJSMin(((exports) => {
+})), require_key$1 = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyPublicKey = verifyPublicKey, exports.verifyCertificate = verifyCertificate;
 	let core_1 = require_dist$1(), error_1 = require_error(), certificate_1 = require_certificate(), sct_1 = require_sct();
 	function verifyPublicKey(hint, timestamps, trustMaterial) {
@@ -12543,9 +12615,10 @@ var require_envelope = __commonJSMin(((exports) => {
 		}), { key: key.publicKey };
 	}
 	function verifyCertificate(leaf, timestamps, trustMaterial) {
+		(0, certificate_1.verifySigningCertificateProfile)(leaf);
 		let path = [];
 		return timestamps.forEach((timestamp) => {
-			path = (0, certificate_1.verifyCertificateChain)(timestamp, leaf, trustMaterial.certificateAuthorities);
+			path = (0, certificate_1.verifyCertificateChain)(timestamp, leaf, trustMaterial.certificateAuthorities, "code-signing");
 		}), {
 			scts: (0, sct_1.verifySCTs)(path[0], path[1], trustMaterial.ctlogs),
 			signer: getSigner(path[0])
@@ -12584,13 +12657,36 @@ var require_envelope = __commonJSMin(((exports) => {
 		});
 	}
 	function verifyOIDs(policyOIDs, signerOIDs = []) {
-		for (let policyOID of policyOIDs) if (!signerOIDs.find((signerOID) => oidEquals(policyOID.oid?.id, signerOID.oid?.id) && policyOID.value.equals(signerOID.value))) {
+		for (let policyOID of policyOIDs) if (!signerOIDs.find((signerOID) => oidEquals(policyOID.oid?.id, signerOID.oid?.id) && (policyOID.value.equals(signerOID.value) || isFulcioV2OID(policyOID.oid?.id) && encodeUTF8String(policyOID.value).equals(signerOID.value)))) {
 			let oid = policyOID.oid?.id.join(".") ?? "<unknown>";
 			throw new error_1.PolicyError({
 				code: "UNTRUSTED_SIGNER_ERROR",
 				message: `invalid certificate extension - missing OID ${oid}`
 			});
 		}
+	}
+	function isFulcioV2OID(oid) {
+		let prefix = [
+			1,
+			3,
+			6,
+			1,
+			4,
+			1,
+			57264,
+			1
+		];
+		return oid !== void 0 && oid.length === prefix.length + 1 && prefix.every((part, index) => oid[index] === part) && oid[8] >= 8 && oid[8] <= 22;
+	}
+	function encodeUTF8String(value) {
+		let length = value.length, lengthBytes = [];
+		for (; length > 0;) lengthBytes.unshift(length & 255), length = Math.floor(length / 256);
+		let encodedLength = value.length < 128 ? Buffer.from([value.length]) : Buffer.from([128 | lengthBytes.length, ...lengthBytes]);
+		return Buffer.concat([
+			Buffer.from([12]),
+			encodedLength,
+			value
+		]);
 	}
 	function oidEquals(a, b) {
 		return a === void 0 || b === void 0 ? !1 : a.length === b.length && a.every((v, i) => v === b[i]);
@@ -12600,19 +12696,22 @@ var require_envelope = __commonJSMin(((exports) => {
 	let core_1 = require_dist$1(), error_1 = require_error(), certificate_1 = require_certificate(), trust_1 = require_trust();
 	function verifyRFC3161Timestamp(timestamp, data, timestampAuthorities) {
 		let signingTime = timestamp.signingTime;
-		if (timestampAuthorities = (0, trust_1.filterCertAuthorities)(timestampAuthorities, signingTime), timestampAuthorities = filterCAsBySerialAndIssuer(timestampAuthorities, {
+		timestampAuthorities = (0, trust_1.filterCertAuthorities)(timestampAuthorities, signingTime), timestampAuthorities = filterCAsBySerialAndIssuer(timestampAuthorities, {
 			serialNumber: timestamp.signerSerialNumber,
 			issuer: timestamp.signerIssuer
-		}), !timestampAuthorities.some((ca) => {
+		});
+		let verified = timestampAuthorities.find((ca) => {
 			try {
 				return verifyTimestampForCA(timestamp, data, ca), !0;
 			} catch {
 				return !1;
 			}
-		})) throw new error_1.VerificationError({
+		});
+		if (!verified) throw new error_1.VerificationError({
 			code: "TIMESTAMP_ERROR",
 			message: "timestamp could not be verified"
 		});
+		return verified;
 	}
 	function verifyTimestampForCA(timestamp, data, ca) {
 		let [leaf, ...cas] = ca.certChain, signingKey = core_1.crypto.createPublicKey(leaf.publicKey), signingTime = timestamp.signingTime;
@@ -12620,7 +12719,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			new certificate_1.CertificateChainVerifier({
 				untrustedCert: leaf,
 				trustedCerts: cas,
-				timestamp: signingTime
+				timestamp: signingTime,
+				purpose: "timestamping"
 			}).verify();
 		} catch {
 			throw new error_1.VerificationError({
@@ -12637,9 +12737,9 @@ var require_envelope = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.getTSATimestamp = getTSATimestamp, exports.getTLogTimestamp = getTLogTimestamp;
 	let tsa_1 = require_tsa();
 	function getTSATimestamp(timestamp, data, timestampAuthorities) {
-		return (0, tsa_1.verifyRFC3161Timestamp)(timestamp, data, timestampAuthorities), {
+		return {
 			type: "timestamp-authority",
-			logID: timestamp.signerSerialNumber,
+			uri: (0, tsa_1.verifyRFC3161Timestamp)(timestamp, data, timestampAuthorities).uri || "",
 			timestamp: timestamp.signingTime
 		};
 	}
@@ -12826,30 +12926,69 @@ var require_envelope = __commonJSMin(((exports) => {
 		for (var p in m) p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p) && __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), __exportStar(require_dsse$1(), exports), __exportStar(require_entry(), exports), __exportStar(require_hashedrekord$1(), exports), __exportStar(require_verifier$1(), exports);
+})), require_key = __commonJSMin(((exports) => {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogKey = verifyTLogKey, exports.rekorV1KeyToDER = rekorV1KeyToDER, exports.rekorV2VerifierToDER = rekorV2VerifierToDER;
+	let core_1 = require_dist$1(), error_1 = require_error(), PEM_BLOCK = /[\r\n]*-----BEGIN ([A-Z0-9 ]+)-----\r?\n((?:[A-Za-z0-9+/=]+\r?\n)+)-----END \1-----/y;
+	function verifyTLogKey(entryKey, signingKey) {
+		if (!entryKey || !compareKey(entryKey, signingKey)) throw new error_1.VerificationError({
+			code: "TLOG_BODY_ERROR",
+			message: "key mismatch"
+		});
+	}
+	function compareKey(entryKey, signingKey) {
+		switch (signingKey.$case) {
+			case "certificate": return core_1.crypto.bufferEqual(entryKey, signingKey.certificate.root.toDER());
+			case "public-key": try {
+				return core_1.crypto.createPublicKey(entryKey).equals(signingKey.key);
+			} catch {
+				return !1;
+			}
+		}
+	}
+	function rekorV1KeyToDER(value) {
+		if (!value) return;
+		let text = Buffer.from(value, "base64").toString("utf8").trimEnd(), blocks = [];
+		for (PEM_BLOCK.lastIndex = 0; PEM_BLOCK.lastIndex < text.length;) {
+			let match = PEM_BLOCK.exec(text);
+			if (!match) return;
+			blocks.push({
+				type: match[1],
+				der: Buffer.from(match[2].replace(/\s/g, ""), "base64")
+			});
+		}
+		if (!(blocks.length === 0 || blocks.length > 1 && blocks.some((b) => b.type !== "CERTIFICATE"))) return blocks[0].der;
+	}
+	function rekorV2VerifierToDER(verifier) {
+		switch (verifier?.verifier?.$case) {
+			case "publicKey": return verifier.verifier.publicKey.rawBytes;
+			case "x509Certificate": return verifier.verifier.x509Certificate.rawBytes;
+			default: return;
+		}
+	}
 })), require_dsse = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.DSSE_API_VERSION_V1 = void 0, exports.verifyDSSETLogBody = verifyDSSETLogBody, exports.verifyDSSETLogBodyV2 = verifyDSSETLogBodyV2;
-	let error_1 = require_error();
+	let error_1 = require_error(), key_1 = require_key();
 	exports.DSSE_API_VERSION_V1 = "0.0.1";
-	function verifyDSSETLogBody(tlogEntry, content) {
-		if (tlogEntry.apiVersion === exports.DSSE_API_VERSION_V1) return verifyDSSE001TLogBody(tlogEntry, content);
+	function verifyDSSETLogBody(tlogEntry, content, signingKey) {
+		if (tlogEntry.apiVersion === exports.DSSE_API_VERSION_V1) return verifyDSSE001TLogBody(tlogEntry, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported dsse version: ${tlogEntry.apiVersion}`
 		});
 	}
-	function verifyDSSETLogBodyV2(tlogEntry, content) {
+	function verifyDSSETLogBodyV2(tlogEntry, content, signingKey) {
 		let spec = tlogEntry.spec?.spec;
 		if (!spec) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: "missing dsse spec"
 		});
-		if (spec.$case === "dsseV002") return verifyDSSE002TLogBody(spec.dsseV002, content);
+		if (spec.$case === "dsseV002") return verifyDSSE002TLogBody(spec.dsseV002, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported version: ${spec.$case}`
 		});
 	}
-	function verifyDSSE001TLogBody(tlogEntry, content) {
+	function verifyDSSE001TLogBody(tlogEntry, content, signingKey) {
 		if (tlogEntry.spec.signatures?.length !== 1) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: "signature count mismatch"
@@ -12864,8 +13003,9 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "DSSE payload hash mismatch"
 		});
+		(0, key_1.verifyTLogKey)((0, key_1.rekorV1KeyToDER)(tlogEntry.spec.signatures[0].verifier), signingKey);
 	}
-	function verifyDSSE002TLogBody(spec, content) {
+	function verifyDSSE002TLogBody(spec, content, signingKey) {
 		if (spec.signatures?.length !== 1) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: "signature count mismatch"
@@ -12880,31 +13020,32 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "DSSE payload hash mismatch"
 		});
+		(0, key_1.verifyTLogKey)((0, key_1.rekorV2VerifierToDER)(spec.signatures[0].verifier), signingKey);
 	}
 })), require_hashedrekord = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.HASHEDREKORD_API_VERSION_V1 = void 0, exports.verifyHashedRekordTLogBody = verifyHashedRekordTLogBody, exports.verifyHashedRekordTLogBodyV2 = verifyHashedRekordTLogBodyV2;
-	let error_1 = require_error();
+	let error_1 = require_error(), key_1 = require_key();
 	exports.HASHEDREKORD_API_VERSION_V1 = "0.0.1";
-	function verifyHashedRekordTLogBody(tlogEntry, content) {
-		if (tlogEntry.apiVersion === exports.HASHEDREKORD_API_VERSION_V1) return verifyHashedrekord001TLogBody(tlogEntry, content);
+	function verifyHashedRekordTLogBody(tlogEntry, content, signingKey) {
+		if (tlogEntry.apiVersion === exports.HASHEDREKORD_API_VERSION_V1) return verifyHashedrekord001TLogBody(tlogEntry, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported hashedrekord version: ${tlogEntry.apiVersion}`
 		});
 	}
-	function verifyHashedRekordTLogBodyV2(tlogEntry, content) {
+	function verifyHashedRekordTLogBodyV2(tlogEntry, content, signingKey) {
 		let spec = tlogEntry.spec?.spec;
 		if (!spec) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: "missing dsse spec"
 		});
-		if (spec.$case === "hashedRekordV002") return verifyHashedrekord002TLogBody(spec.hashedRekordV002, content);
+		if (spec.$case === "hashedRekordV002") return verifyHashedrekord002TLogBody(spec.hashedRekordV002, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported version: ${spec.$case}`
 		});
 	}
-	function verifyHashedrekord001TLogBody(tlogEntry, content) {
+	function verifyHashedrekord001TLogBody(tlogEntry, content, signingKey) {
 		let tlogSig = tlogEntry.spec.signature.content || "";
 		if (!content.compareSignature(Buffer.from(tlogSig, "base64"))) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
@@ -12915,8 +13056,9 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "digest mismatch"
 		});
+		(0, key_1.verifyTLogKey)((0, key_1.rekorV1KeyToDER)(tlogEntry.spec.signature.publicKey?.content), signingKey);
 	}
-	function verifyHashedrekord002TLogBody(spec, content) {
+	function verifyHashedrekord002TLogBody(spec, content, signingKey) {
 		let tlogSig = spec.signature?.content || Buffer.from("");
 		if (!content.compareSignature(tlogSig)) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
@@ -12927,18 +13069,19 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "digest mismatch"
 		});
+		(0, key_1.verifyTLogKey)((0, key_1.rekorV2VerifierToDER)(spec.signature?.verifier), signingKey);
 	}
 })), require_intoto = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyIntotoTLogBody = verifyIntotoTLogBody;
-	let error_1 = require_error();
-	function verifyIntotoTLogBody(tlogEntry, content) {
-		if (tlogEntry.apiVersion === "0.0.2") return verifyIntoto002TLogBody(tlogEntry, content);
+	let error_1 = require_error(), key_1 = require_key();
+	function verifyIntotoTLogBody(tlogEntry, content, signingKey) {
+		if (tlogEntry.apiVersion === "0.0.2") return verifyIntoto002TLogBody(tlogEntry, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported intoto version: ${tlogEntry.apiVersion}`
 		});
 	}
-	function verifyIntoto002TLogBody(tlogEntry, content) {
+	function verifyIntoto002TLogBody(tlogEntry, content, signingKey) {
 		if (tlogEntry.spec.content.envelope.signatures?.length !== 1) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: "signature count mismatch"
@@ -12953,6 +13096,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: "DSSE payload hash mismatch"
 		});
+		(0, key_1.verifyTLogKey)((0, key_1.rekorV1KeyToDER)(tlogEntry.spec.content.envelope.signatures[0].publicKey), signingKey);
 	}
 	function base64Decode(str) {
 		return Buffer.from(str, "base64").toString("utf-8");
@@ -12969,11 +13113,15 @@ var require_envelope = __commonJSMin(((exports) => {
 		return checkpoint;
 	}
 	function verifySignedNote(signedNote, tlogs) {
-		let data = Buffer.from(signedNote.note, "utf-8");
-		return signedNote.signatures.some((signature) => {
+		let data = Buffer.from(signedNote.note, "utf-8"), checked = new Set();
+		for (let signature of signedNote.signatures) {
 			let tlog = tlogs.find((tlog) => core_1.crypto.bufferEqual(tlog.logID.subarray(0, 4), signature.keyHint) && tlog.baseURL.includes(signature.name));
-			return tlog ? core_1.crypto.verify(data, tlog.publicKey, signature.signature) : !1;
-		});
+			if (tlog && !checked.has(tlog)) {
+				if (!core_1.crypto.verify(data, tlog.publicKey, signature.signature)) return !1;
+				checked.add(tlog);
+			}
+		}
+		return checked.size > 0;
 	}
 	var SignedNote = class SignedNote {
 		note;
@@ -12986,18 +13134,23 @@ var require_envelope = __commonJSMin(((exports) => {
 				code: "TLOG_INCLUSION_PROOF_ERROR",
 				message: "missing checkpoint separator"
 			});
-			let split = envelope.indexOf("\n\n"), header = envelope.slice(0, split + 1), matches = envelope.slice(split + 2).matchAll(SIGNATURE_REGEX), signatures = Array.from(matches, (match) => {
-				let [, name, signature] = match, sigBytes = Buffer.from(signature, "base64");
+			let split = envelope.indexOf("\n\n"), header = envelope.slice(0, split + 1), data = envelope.slice(split + 2), signatures = [];
+			for (let [, name, signature] of data.matchAll(SIGNATURE_REGEX)) {
+				if (signatures.length >= 100) throw new error_1.VerificationError({
+					code: "TLOG_INCLUSION_PROOF_ERROR",
+					message: "too many checkpoint signatures"
+				});
+				let sigBytes = Buffer.from(signature, "base64");
 				if (sigBytes.length < 5) throw new error_1.VerificationError({
 					code: "TLOG_INCLUSION_PROOF_ERROR",
 					message: "malformed checkpoint signature"
 				});
-				return {
+				signatures.push({
 					name,
 					keyHint: sigBytes.subarray(0, 4),
 					signature: sigBytes.subarray(4)
-				};
-			});
+				});
+			}
 			if (signatures.length === 0) throw new error_1.VerificationError({
 				code: "TLOG_INCLUSION_PROOF_ERROR",
 				message: "no signatures found in checkpoint"
@@ -13116,7 +13269,7 @@ var require_envelope = __commonJSMin(((exports) => {
 })), require_tlog = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogBody = verifyTLogBody, exports.verifyTLogInclusion = verifyTLogInclusion;
 	let v2_1 = require_v2(), error_1 = require_error(), dsse_1 = require_dsse(), hashedrekord_1 = require_hashedrekord(), intoto_1 = require_intoto(), checkpoint_1 = require_checkpoint(), merkle_1 = require_merkle(), set_1 = require_set();
-	function verifyTLogBody(entry, sigContent) {
+	function verifyTLogBody(entry, sigContent, signingKey) {
 		let { kind, version } = entry.kindVersion, body;
 		try {
 			body = JSON.parse(entry.canonicalizedBody.toString("utf8"));
@@ -13132,17 +13285,17 @@ var require_envelope = __commonJSMin(((exports) => {
 		});
 		switch (kind) {
 			case "dsse":
-				if (version == dsse_1.DSSE_API_VERSION_V1) return (0, dsse_1.verifyDSSETLogBody)(body, sigContent);
+				if (version == dsse_1.DSSE_API_VERSION_V1) return (0, dsse_1.verifyDSSETLogBody)(body, sigContent, signingKey);
 				{
 					let entryRekorV2 = v2_1.Entry.fromJSON(body);
-					return (0, dsse_1.verifyDSSETLogBodyV2)(entryRekorV2, sigContent);
+					return (0, dsse_1.verifyDSSETLogBodyV2)(entryRekorV2, sigContent, signingKey);
 				}
-			case "intoto": return (0, intoto_1.verifyIntotoTLogBody)(body, sigContent);
+			case "intoto": return (0, intoto_1.verifyIntotoTLogBody)(body, sigContent, signingKey);
 			case "hashedrekord":
-				if (version == hashedrekord_1.HASHEDREKORD_API_VERSION_V1) return (0, hashedrekord_1.verifyHashedRekordTLogBody)(body, sigContent);
+				if (version == hashedrekord_1.HASHEDREKORD_API_VERSION_V1) return (0, hashedrekord_1.verifyHashedRekordTLogBody)(body, sigContent, signingKey);
 				{
 					let entryRekorV2 = v2_1.Entry.fromJSON(body);
-					return (0, hashedrekord_1.verifyHashedRekordTLogBodyV2)(entryRekorV2, sigContent);
+					return (0, hashedrekord_1.verifyHashedRekordTLogBodyV2)(entryRekorV2, sigContent, signingKey);
 				}
 			default: throw new error_1.VerificationError({
 				code: "TLOG_BODY_ERROR",
@@ -13169,7 +13322,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	}
 })), require_verifier = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Verifier = void 0;
-	let util_1 = require("util"), error_1 = require_error(), key_1 = require_key(), policy_1 = require_policy(), timestamp_1 = require_timestamp(), tlog_1 = require_tlog();
+	let util_1 = require("util"), error_1 = require_error(), key_1 = require_key$1(), policy_1 = require_policy(), timestamp_1 = require_timestamp(), tlog_1 = require_tlog();
 	exports.Verifier = class {
 		trustMaterial;
 		options;
@@ -13182,8 +13335,25 @@ var require_envelope = __commonJSMin(((exports) => {
 			};
 		}
 		verify(entity, policy) {
+			this.verifyLimits(entity);
 			let timestamps = this.verifyTimestamps(entity), signer = this.verifySigningKey(entity, timestamps);
-			return this.verifyTLogs(entity), this.verifySignature(entity, signer), policy && this.verifyPolicy(policy, signer.identity || {}), signer;
+			return this.verifyTLogs(entity, signer), this.verifySignature(entity, signer), policy && this.verifyPolicy(policy, signer.identity || {}), signer;
+		}
+		verifyLimits({ tlogEntries, timestamps }) {
+			let tlogTimestamps = timestamps.filter((t) => t.$case === "transparency-log");
+			if (tlogEntries.length > 32 || tlogTimestamps.length > 32) throw new error_1.VerificationError({
+				code: "TLOG_ERROR",
+				message: "too many tlog entries (max 32)"
+			});
+			let tsaTimestamps = timestamps.flatMap((t) => t.$case === "timestamp-authority" ? [t.timestamp] : []);
+			if (tsaTimestamps.length > 32) throw new error_1.VerificationError({
+				code: "TIMESTAMP_ERROR",
+				message: "too many signed timestamps (max 32)"
+			});
+			if (containsDupes(tsaTimestamps.map((t) => t.root.toDER()))) throw new error_1.VerificationError({
+				code: "TIMESTAMP_ERROR",
+				message: "duplicate timestamp"
+			});
 		}
 		verifyTimestamps(entity) {
 			let timestamps = [];
@@ -13201,9 +13371,10 @@ var require_envelope = __commonJSMin(((exports) => {
 				code: "TIMESTAMP_ERROR",
 				message: "duplicate timestamp"
 			});
-			if (timestamps.length < this.options.timestampThreshold) throw new error_1.VerificationError({
+			let distinctTimestamps = timestamps.filter((timestamp, index) => !timestamps.slice(0, index).some((other) => timestamp.type === "timestamp-authority" && other.type === "timestamp-authority" ? timestamp.uri === other.uri : timestamp.type === "transparency-log" && other.type === "transparency-log" && timestamp.logID.equals(other.logID)));
+			if (distinctTimestamps.length < this.options.timestampThreshold) throw new error_1.VerificationError({
 				code: "TIMESTAMP_ERROR",
-				message: `expected ${this.options.timestampThreshold} timestamps, got ${timestamps.length}`
+				message: `expected ${this.options.timestampThreshold} timestamps, got ${distinctTimestamps.length}`
 			});
 			return timestamps.map((t) => t.timestamp);
 		}
@@ -13224,18 +13395,24 @@ var require_envelope = __commonJSMin(((exports) => {
 				}
 			}
 		}
-		verifyTLogs({ signature: content, tlogEntries }) {
-			let entryIDs = [];
-			if (tlogEntries.forEach((entry) => {
-				(0, tlog_1.verifyTLogInclusion)(entry, this.trustMaterial.tlogs), (0, tlog_1.verifyTLogBody)(entry, content), entryIDs.push({
-					logID: entry.logId.keyId,
-					body: entry.canonicalizedBody
-				});
-			}), containsDupes(entryIDs)) throw new error_1.VerificationError({
+		verifyTLogs({ signature: content, key, tlogEntries }, signer) {
+			let entryIDs = tlogEntries.map((entry) => ({
+				logID: entry.logId.keyId,
+				body: entry.canonicalizedBody
+			})), signingKey = key.$case === "certificate" ? {
+				$case: "certificate",
+				certificate: key.certificate
+			} : {
+				$case: "public-key",
+				key: signer.key
+			};
+			if (containsDupes(entryIDs)) throw new error_1.VerificationError({
 				code: "TLOG_ERROR",
 				message: "duplicate tlog entry"
 			});
-			if (entryIDs.length < this.options.tlogThreshold) throw new error_1.VerificationError({
+			if (tlogEntries.forEach((entry) => {
+				(0, tlog_1.verifyTLogInclusion)(entry, this.trustMaterial.tlogs), (0, tlog_1.verifyTLogBody)(entry, content, signingKey);
+			}), entryIDs.length < this.options.tlogThreshold) throw new error_1.VerificationError({
 				code: "TLOG_ERROR",
 				message: `expected ${this.options.tlogThreshold} tlog entries, got ${entryIDs.length}`
 			});
