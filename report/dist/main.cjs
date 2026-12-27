@@ -67,7 +67,7 @@ function exitOnFatalError(context) {
 }
 // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/identity.js
 var require_identity$1 = __commonJSMin(((exports) => {
-	let ALIAS = Symbol.for("yaml.alias"), DOC = Symbol.for("yaml.document"), MAP = Symbol.for("yaml.map"), PAIR = Symbol.for("yaml.pair"), SCALAR = Symbol.for("yaml.scalar"), SEQ = Symbol.for("yaml.seq"), NODE_TYPE = Symbol.for("yaml.node.type"), isAlias = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === ALIAS, isDocument = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === DOC, isMap = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === MAP, isPair = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === PAIR, isScalar = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === SCALAR, isSeq = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === SEQ;
+	let ALIAS = Symbol.for("yaml.alias"), DOC = Symbol.for("yaml.document"), MAP = Symbol.for("yaml.map"), PAIR = Symbol.for("yaml.pair"), SCALAR = Symbol.for("yaml.scalar"), SEQ = Symbol.for("yaml.seq"), NODE_TYPE = Symbol.for("yaml.node.type"), isAlias = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === ALIAS, isDocument = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === DOC, isMap = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === MAP, isPair = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === PAIR, isScalar = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === SCALAR;
 	function isCollection(node) {
 		if (node && typeof node == "object") switch (node[NODE_TYPE]) {
 			case MAP:
@@ -83,7 +83,7 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			case SEQ: return !0;
 		}
 		return !1;
-	}, exports.isPair = isPair, exports.isScalar = isScalar, exports.isSeq = isSeq;
+	}, exports.isPair = isPair, exports.isScalar = isScalar, exports.isSeq = (node) => !!node && typeof node == "object" && node[NODE_TYPE] === SEQ;
 })), require_visit = __commonJSMin(((exports) => {
 	var identity = require_identity$1();
 	let BREAK = Symbol("break visit"), SKIP = Symbol("skip children"), REMOVE = Symbol("remove node");
@@ -380,7 +380,27 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		}
 	};
 })), require_Alias = __commonJSMin(((exports) => {
-	var anchors = require_anchors(), visit = require_visit(), identity = require_identity$1(), Node = require_Node(), toJS = require_toJS(), Alias = class extends Node.NodeBase {
+	var anchors = require_anchors(), visit = require_visit(), identity = require_identity$1(), Node = require_Node(), toJS = require_toJS();
+	function getAliasCount(doc, node, anchors) {
+		if (identity.isAlias(node)) {
+			let source = node.resolve(doc), anchor = anchors && source && anchors.get(source);
+			return anchor ? anchor.count * anchor.aliasCount : 0;
+		}
+		if (identity.isCollection(node)) {
+			let count = 0;
+			for (let item of node.items) {
+				let c = getAliasCount(doc, item, anchors);
+				c > count && (count = c);
+			}
+			return count;
+		}
+		if (identity.isPair(node)) {
+			let kc = getAliasCount(doc, node.key, anchors), vc = getAliasCount(doc, node.value, anchors);
+			return Math.max(kc, vc);
+		}
+		return 1;
+	}
+	exports.Alias = class extends Node.NodeBase {
 		constructor(source) {
 			super(identity.ALIAS), this.source = source, Object.defineProperty(this, "tag", { set() {
 				throw Error("Alias nodes cannot have tags");
@@ -425,26 +445,6 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			return src;
 		}
 	};
-	function getAliasCount(doc, node, anchors) {
-		if (identity.isAlias(node)) {
-			let source = node.resolve(doc), anchor = anchors && source && anchors.get(source);
-			return anchor ? anchor.count * anchor.aliasCount : 0;
-		}
-		if (identity.isCollection(node)) {
-			let count = 0;
-			for (let item of node.items) {
-				let c = getAliasCount(doc, item, anchors);
-				c > count && (count = c);
-			}
-			return count;
-		}
-		if (identity.isPair(node)) {
-			let kc = getAliasCount(doc, node.key, anchors), vc = getAliasCount(doc, node.value, anchors);
-			return Math.max(kc, vc);
-		}
-		return 1;
-	}
-	exports.Alias = Alias;
 })), require_Scalar = __commonJSMin(((exports) => {
 	var identity = require_identity$1(), Node = require_Node(), toJS = require_toJS();
 	let isScalarValue = (value) => !value || typeof value != "function" && typeof value != "object";
@@ -578,11 +578,10 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		}
 	}, exports.collectionFromPath = collectionFromPath, exports.isEmptyPath = isEmptyPath;
 })), require_stringifyComment = __commonJSMin(((exports) => {
-	let stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
 	function indentComment(comment, indent) {
 		return /^\n+$/.test(comment) ? comment.substring(1) : indent ? comment.replace(/^(?! *$)/gm, indent) : comment;
 	}
-	exports.indentComment = indentComment, exports.lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment, exports.stringifyComment = stringifyComment;
+	exports.indentComment = indentComment, exports.lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment, exports.stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
 })), require_foldFlowLines = __commonJSMin(((exports) => {
 	let FOLD_BLOCK = "block", FOLD_QUOTED = "quoted";
 	function consumeMoreIndentedLines(text, i, indent) {
@@ -644,7 +643,9 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		let res = text.slice(0, folds[0]);
 		for (let i = 0; i < folds.length; ++i) {
 			let fold = folds[i], end = folds[i + 1] || text.length;
-			fold === 0 ? res = `\n${indent}${text.slice(0, end)}` : (mode === FOLD_QUOTED && escapedFolds[fold] && (res += `${text[fold]}\\`), res += `\n${indent}${text.slice(fold + 1, end)}`);
+			fold === 0 ? res = `
+${indent}${text.slice(0, end)}` : (mode === FOLD_QUOTED && escapedFolds[fold] && (res += `${text[fold]}\\`), res += `
+${indent}${text.slice(fold + 1, end)}`);
 		}
 		return res;
 	};
@@ -717,7 +718,8 @@ var require_identity$1 = __commonJSMin(((exports) => {
 	}
 	function singleQuotedString(value, ctx) {
 		if (ctx.options.singleQuote === !1 || ctx.implicitKey && value.includes("\n") || /[ \t]\n|\n[ \t]/.test(value)) return doubleQuotedString(value, ctx);
-		let indent = ctx.indent || (containsDocumentMarker(value) ? "  " : ""), res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&\n${indent}`) + "'";
+		let indent = ctx.indent || (containsDocumentMarker(value) ? "  " : ""), res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&
+${indent}`) + "'";
 		return ctx.implicitKey ? res : foldFlowLines.foldFlowLines(res, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, !1));
 	}
 	function quotedString(value, ctx) {
@@ -763,9 +765,11 @@ var require_identity$1 = __commonJSMin(((exports) => {
 				literalFallback = !0;
 			});
 			let body = foldFlowLines.foldFlowLines(`${start}${foldedValue}${end}`, indent, foldFlowLines.FOLD_BLOCK, foldOptions);
-			if (!literalFallback) return `>${header}\n${indent}${body}`;
+			if (!literalFallback) return `>${header}
+${indent}${body}`;
 		}
-		return value = value.replace(/\n+/g, `$&${indent}`), `|${header}\n${indent}${start}${value}${end}`;
+		return value = value.replace(/\n+/g, `$&${indent}`), `|${header}
+${indent}${start}${value}${end}`;
 	}
 	function plainString(item, ctx, onComment, onChompKeep) {
 		let { type, value } = item, { actualString, implicitKey, indent, indentStep, inFlow } = ctx;
@@ -776,7 +780,8 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			if (indent === "") return ctx.forceBlockIndent = !0, blockString(item, ctx, onComment, onChompKeep);
 			if (implicitKey && indent === indentStep) return quotedString(value, ctx);
 		}
-		let str = value.replace(/\n+/g, `$&\n${indent}`);
+		let str = value.replace(/\n+/g, `$&
+${indent}`);
 		if (actualString) {
 			let test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str), { compat, tags } = ctx.doc.schema;
 			if (tags.some(test) || compat?.some(test)) return quotedString(value, ctx);
@@ -883,7 +888,8 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		let props = stringifyProps(node, tagObj, ctx);
 		props.length > 0 && (ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1);
 		let str = typeof tagObj.stringify == "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : identity.isScalar(node) ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
-		return props ? identity.isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}\n${ctx.indent}${str}` : str;
+		return props ? identity.isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}
+${ctx.indent}${str}` : str;
 	};
 })), require_stringifyPair = __commonJSMin(((exports) => {
 	var identity = require_identity$1(), Scalar = require_Scalar(), stringify = require_stringify(), stringifyComment = require_stringifyComment();
@@ -907,16 +913,19 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		if (ctx.inFlow) {
 			if (allNullValues || value == null) return keyCommentDone && onComment && onComment(), str === "" ? "?" : explicitKey ? `? ${str}` : str;
 		} else if (allNullValues && !simpleKeys || value == null && explicitKey) return str = `? ${str}`, keyComment && !keyCommentDone ? str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment)) : chompKeep && onChompKeep && onChompKeep(), str;
-		keyCommentDone && (keyComment = null), explicitKey ? (keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment))), str = `? ${str}\n${indent}:`) : (str = `${str}:`, keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment))));
+		keyCommentDone && (keyComment = null), explicitKey ? (keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment))), str = `? ${str}
+${indent}:`) : (str = `${str}:`, keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment))));
 		let vsb, vcb, valueComment;
 		identity.isNode(value) ? (vsb = !!value.spaceBefore, vcb = value.commentBefore, valueComment = value.comment) : (vsb = !1, vcb = null, valueComment = null, value && typeof value == "object" && (value = doc.createNode(value))), ctx.implicitKey = !1, !explicitKey && !keyComment && identity.isScalar(value) && (ctx.indentAtStart = str.length + 1), chompKeep = !1, !indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity.isSeq(value) && !value.flow && !value.tag && !value.anchor && (ctx.indent = ctx.indent.substring(2));
 		let valueCommentDone = !1, valueStr = stringify.stringify(value, ctx, () => valueCommentDone = !0, () => chompKeep = !0), ws = " ";
 		if (keyComment || vsb || vcb) {
 			if (ws = vsb ? "\n" : "", vcb) {
 				let cs = commentString(vcb);
-				ws += `\n${stringifyComment.indentComment(cs, ctx.indent)}`;
+				ws += `
+${stringifyComment.indentComment(cs, ctx.indent)}`;
 			}
-			valueStr === "" && !ctx.inFlow ? ws === "\n" && valueComment && (ws = "\n\n") : ws += `\n${ctx.indent}`;
+			valueStr === "" && !ctx.inFlow ? ws === "\n" && valueComment && (ws = "\n\n") : ws += `
+${ctx.indent}`;
 		} else if (!explicitKey && identity.isCollection(value)) {
 			let vs0 = valueStr[0], nl0 = valueStr.indexOf("\n"), hasNewline = nl0 !== -1, flow = ctx.inFlow ?? value.flow ?? value.items.length === 0;
 			if (hasNewline || !flow) {
@@ -925,7 +934,8 @@ var require_identity$1 = __commonJSMin(((exports) => {
 					let sp0 = valueStr.indexOf(" ");
 					vs0 === "&" && sp0 !== -1 && sp0 < nl0 && valueStr[sp0 + 1] === "!" && (sp0 = valueStr.indexOf(" ", sp0 + 1)), (sp0 === -1 || nl0 < sp0) && (hasPropsLine = !0);
 				}
-				hasPropsLine || (ws = `\n${ctx.indent}`);
+				hasPropsLine || (ws = `
+${ctx.indent}`);
 			}
 		} else (valueStr === "" || valueStr[0] === "\n") && (ws = "");
 		return str += ws + valueStr, ctx.inFlow ? valueCommentDone && onComment && onComment() : valueComment && !valueCommentDone ? str += stringifyComment.lineComment(str, ctx.indent, commentString(valueComment)) : chompKeep && onChompKeep && onChompKeep(), str;
@@ -946,7 +956,7 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		test: /^<<$/,
 		resolve: () => Object.assign(new Scalar.Scalar(Symbol("<<")), { addToJSMap: addMergeToJSMap }),
 		stringify: () => "<<"
-	}, isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
+	};
 	function addMergeToJSMap(ctx, map, value) {
 		let source = resolveAliasValue(ctx, value);
 		if (identity.isSeq(source)) for (let it of source.items) mergeValue(ctx, map, it);
@@ -968,7 +978,7 @@ var require_identity$1 = __commonJSMin(((exports) => {
 	function resolveAliasValue(ctx, value) {
 		return ctx && identity.isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
 	}
-	exports.addMergeToJSMap = addMergeToJSMap, exports.isMergeKey = isMergeKey, exports.merge = merge;
+	exports.addMergeToJSMap = addMergeToJSMap, exports.isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default), exports.merge = merge;
 })), require_addPairToJSMap = __commonJSMin(((exports) => {
 	var log = require_log(), merge = require_merge(), stringify = require_stringify(), identity = require_identity$1(), toJS = require_toJS();
 	function stringifyKey(key, jsKey, ctx) {
@@ -1051,7 +1061,8 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			str = lines[0];
 			for (let i = 1; i < lines.length; ++i) {
 				let line = lines[i];
-				str += line ? `\n${indent}${line}` : "\n";
+				str += line ? `
+${indent}${line}` : "\n";
 			}
 		}
 		return comment ? (str += "\n" + stringifyComment.indentComment(commentString(comment), indent), onComment && onComment()) : chompKeep && onChompKeep && onChompKeep(), str;
@@ -1085,8 +1096,10 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		}
 		if (reqNewline) {
 			let str = start;
-			for (let line of lines) str += line ? `\n${indentStep}${indent}${line}` : "\n";
-			return `${str}\n${indent}${end}`;
+			for (let line of lines) str += line ? `
+${indentStep}${indent}${line}` : "\n";
+			return `${str}
+${indent}${end}`;
 		}
 		return `${start}${fcPadding}${lines.join(" ")}${fcPadding}${end}`;
 	}
@@ -1182,7 +1195,12 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		createNode: (schema, obj, ctx) => YAMLMap.YAMLMap.from(schema, obj, ctx)
 	};
 })), require_YAMLSeq = __commonJSMin(((exports) => {
-	var createNode = require_createNode(), stringifyCollection = require_stringifyCollection(), Collection = require_Collection(), identity = require_identity$1(), Scalar = require_Scalar(), toJS = require_toJS(), YAMLSeq = class extends Collection.Collection {
+	var createNode = require_createNode(), stringifyCollection = require_stringifyCollection(), Collection = require_Collection(), identity = require_identity$1(), Scalar = require_Scalar(), toJS = require_toJS();
+	function asItemIndex(key) {
+		let idx = identity.isScalar(key) ? key.value : key;
+		return idx && typeof idx == "string" && (idx = Number(idx)), typeof idx == "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
+	}
+	exports.YAMLSeq = class extends Collection.Collection {
 		static get tagName() {
 			return "tag:yaml.org,2002:seq";
 		}
@@ -1246,11 +1264,6 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			return seq;
 		}
 	};
-	function asItemIndex(key) {
-		let idx = identity.isScalar(key) ? key.value : key;
-		return idx && typeof idx == "string" && (idx = Number(idx)), typeof idx == "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
-	}
-	exports.YAMLSeq = YAMLSeq;
 })), require_seq = __commonJSMin(((exports) => {
 	var identity = require_identity$1(), YAMLSeq = require_YAMLSeq();
 	exports.seq = {
@@ -1491,9 +1504,11 @@ var require_identity$1 = __commonJSMin(((exports) => {
 				if (identity.isMap(item)) {
 					item.items.length > 1 && onError("Each pair must have its own sequence indicator");
 					let pair = item.items[0] || new Pair.Pair(new Scalar.Scalar(null));
-					if (item.commentBefore && (pair.key.commentBefore = pair.key.commentBefore ? `${item.commentBefore}\n${pair.key.commentBefore}` : item.commentBefore), item.comment) {
+					if (item.commentBefore && (pair.key.commentBefore = pair.key.commentBefore ? `${item.commentBefore}
+${pair.key.commentBefore}` : item.commentBefore), item.comment) {
 						let cn = pair.value ?? pair.key;
-						cn.comment = cn.comment ? `${item.comment}\n${cn.comment}` : item.comment;
+						cn.comment = cn.comment ? `${item.comment}
+${cn.comment}` : item.comment;
 					}
 					item = pair;
 				}
@@ -1920,7 +1935,12 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		return lines.join("\n") + "\n";
 	};
 })), require_Document = __commonJSMin(((exports) => {
-	var Alias = require_Alias(), Collection = require_Collection(), identity = require_identity$1(), Pair = require_Pair(), toJS = require_toJS(), Schema = require_Schema(), stringifyDocument = require_stringifyDocument(), anchors = require_anchors(), applyReviver = require_applyReviver(), createNode = require_createNode(), directives = require_directives(), Document = class Document {
+	var Alias = require_Alias(), Collection = require_Collection(), identity = require_identity$1(), Pair = require_Pair(), toJS = require_toJS(), Schema = require_Schema(), stringifyDocument = require_stringifyDocument(), anchors = require_anchors(), applyReviver = require_applyReviver(), createNode = require_createNode(), directives = require_directives();
+	function assertCollection(contents) {
+		if (identity.isCollection(contents)) return !0;
+		throw Error("Expected a YAML collection as document contents");
+	}
+	exports.Document = class Document {
 		constructor(value, replacer, options) {
 			this.commentBefore = null, this.comment = null, this.errors = [], this.warnings = [], Object.defineProperty(this, identity.NODE_TYPE, { value: identity.DOC });
 			let _replacer = null;
@@ -2060,11 +2080,6 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			return stringifyDocument.stringifyDocument(this, options);
 		}
 	};
-	function assertCollection(contents) {
-		if (identity.isCollection(contents)) return !0;
-		throw Error("Expected a YAML collection as document contents");
-	}
-	exports.Document = Document;
 })), require_errors$3 = __commonJSMin(((exports) => {
 	var YAMLError = class extends Error {
 		constructor(name, pos, code, message) {
@@ -2097,7 +2112,11 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			let count = 1, end = error.linePos[1];
 			end?.line === line && end.col > col && (count = Math.max(1, Math.min(end.col - col, 80 - ci)));
 			let pointer = " ".repeat(ci) + "^".repeat(count);
-			error.message += `:\n\n${lineStr}\n${pointer}\n`;
+			error.message += `:
+
+${lineStr}
+${pointer}
+`;
 		}
 	};
 })), require_resolve_props = __commonJSMin(((exports) => {
@@ -2868,16 +2887,19 @@ var require_identity$1 = __commonJSMin(((exports) => {
 			let { comment, afterEmptyLine } = parsePrelude(this.prelude);
 			if (comment) {
 				let dc = doc.contents;
-				if (afterDoc) doc.comment = doc.comment ? `${doc.comment}\n${comment}` : comment;
+				if (afterDoc) doc.comment = doc.comment ? `${doc.comment}
+${comment}` : comment;
 				else if (afterEmptyLine || doc.directives.docStart || !dc) doc.commentBefore = comment;
 				else if (identity.isCollection(dc) && !dc.flow && dc.items.length > 0) {
 					let it = dc.items[0];
 					identity.isPair(it) && (it = it.key);
 					let cb = it.commentBefore;
-					it.commentBefore = cb ? `${comment}\n${cb}` : comment;
+					it.commentBefore = cb ? `${comment}
+${cb}` : comment;
 				} else {
 					let cb = dc.commentBefore;
-					dc.commentBefore = cb ? `${comment}\n${cb}` : comment;
+					dc.commentBefore = cb ? `${comment}
+${cb}` : comment;
 				}
 			}
 			if (afterDoc) {
@@ -2931,7 +2953,8 @@ var require_identity$1 = __commonJSMin(((exports) => {
 					let end = resolveEnd.resolveEnd(token.end, token.offset + token.source.length, this.doc.options.strict, this.onError);
 					if (this.decorate(this.doc, !0), end.comment) {
 						let dc = this.doc.comment;
-						this.doc.comment = dc ? `${dc}\n${end.comment}` : end.comment;
+						this.doc.comment = dc ? `${dc}
+${end.comment}` : end.comment;
 					}
 					this.doc.range[2] = end.offset;
 					break;
@@ -3157,7 +3180,6 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		}
 	};
 })), require_cst_stringify = __commonJSMin(((exports) => {
-	let stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
 	function stringifyToken(token) {
 		switch (token.type) {
 			case "block-scalar": {
@@ -3195,7 +3217,7 @@ var require_identity$1 = __commonJSMin(((exports) => {
 		if (key && (res += stringifyToken(key)), sep) for (let st of sep) res += st.source;
 		return value && (res += stringifyToken(value)), res;
 	}
-	exports.stringify = stringify;
+	exports.stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
 })), require_cst_visit = __commonJSMin(((exports) => {
 	let BREAK = Symbol("break visit"), SKIP = Symbol("skip children"), REMOVE = Symbol("remove item");
 	function visit(cst, visitor) {
@@ -5406,7 +5428,45 @@ var DecodedURL, init_proxy = __esmMin((() => {
 	module.exports = { channels };
 })), require_request$1 = __commonJSMin(((exports, module) => {
 	let { InvalidArgumentError, NotSupportedError } = require_errors$2(), assert = require("node:assert"), { isValidHTTPToken, isValidHeaderValue, isStream, destroy, isBuffer, isFormDataLike, isIterable, isBlobLike, buildURL, validateHandler, getServerName, normalizedMethodRecords } = require_util$11(), { channels } = require_diagnostics(), { headerNameLowerCasedRecord } = require_constants$6(), invalidPathRegex = /[^\u0021-\u00ff]/, kHandler = Symbol("handler");
-	var Request = class {
+	function processHeader(request, key, val) {
+		if (val && typeof val == "object" && !Array.isArray(val)) throw new InvalidArgumentError(`invalid ${key} header`);
+		if (val === void 0) return;
+		let headerName = headerNameLowerCasedRecord[key];
+		if (headerName === void 0 && (headerName = key.toLowerCase(), headerNameLowerCasedRecord[headerName] === void 0 && !isValidHTTPToken(headerName))) throw new InvalidArgumentError("invalid header key");
+		if (Array.isArray(val)) {
+			let arr = [];
+			for (let i = 0; i < val.length; i++) if (typeof val[i] == "string") {
+				if (!isValidHeaderValue(val[i])) throw new InvalidArgumentError(`invalid ${key} header`);
+				arr.push(val[i]);
+			} else if (val[i] === null) arr.push("");
+			else if (typeof val[i] == "object") throw new InvalidArgumentError(`invalid ${key} header`);
+			else {
+				let str = `${val[i]}`;
+				if (!isValidHeaderValue(str)) throw new InvalidArgumentError(`invalid ${key} header`);
+				arr.push(str);
+			}
+			val = arr;
+		} else if (typeof val == "string") {
+			if (!isValidHeaderValue(val)) throw new InvalidArgumentError(`invalid ${key} header`);
+		} else if (val === null) val = "";
+		else if (val = `${val}`, !isValidHeaderValue(val)) throw new InvalidArgumentError(`invalid ${key} header`);
+		if (headerName === "host") {
+			if (request.host !== null) throw new InvalidArgumentError("duplicate host header");
+			if (typeof val != "string") throw new InvalidArgumentError("invalid host header");
+			request.host = val;
+		} else if (headerName === "content-length") {
+			if (request.contentLength !== null) throw new InvalidArgumentError("duplicate content-length header");
+			if (request.contentLength = parseInt(val, 10), !Number.isFinite(request.contentLength)) throw new InvalidArgumentError("invalid content-length header");
+		} else if (request.contentType === null && headerName === "content-type") request.contentType = val, request.headers.push(key, val);
+		else if (headerName === "transfer-encoding" || headerName === "keep-alive" || headerName === "upgrade") throw new InvalidArgumentError(`invalid ${headerName} header`);
+		else if (headerName === "connection") {
+			let value = typeof val == "string" ? val.toLowerCase() : null;
+			if (value !== "close" && value !== "keep-alive") throw new InvalidArgumentError("invalid connection header");
+			value === "close" && (request.reset = !0);
+		} else if (headerName === "expect") throw new NotSupportedError("expect header not supported");
+		else request.headers.push(key, val);
+	}
+	module.exports = class {
 		constructor(origin, { path, method, body, headers, query, idempotent, blocking, upgrade, headersTimeout, bodyTimeout, reset, throwOnError, expectContinue, servername }, handler) {
 			if (typeof path != "string") throw new InvalidArgumentError("path must be a string");
 			if (path[0] !== "/" && !(path.startsWith("http://") || path.startsWith("https://")) && method !== "CONNECT") throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
@@ -5547,45 +5607,6 @@ var DecodedURL, init_proxy = __esmMin((() => {
 			return processHeader(this, key, value), this;
 		}
 	};
-	function processHeader(request, key, val) {
-		if (val && typeof val == "object" && !Array.isArray(val)) throw new InvalidArgumentError(`invalid ${key} header`);
-		if (val === void 0) return;
-		let headerName = headerNameLowerCasedRecord[key];
-		if (headerName === void 0 && (headerName = key.toLowerCase(), headerNameLowerCasedRecord[headerName] === void 0 && !isValidHTTPToken(headerName))) throw new InvalidArgumentError("invalid header key");
-		if (Array.isArray(val)) {
-			let arr = [];
-			for (let i = 0; i < val.length; i++) if (typeof val[i] == "string") {
-				if (!isValidHeaderValue(val[i])) throw new InvalidArgumentError(`invalid ${key} header`);
-				arr.push(val[i]);
-			} else if (val[i] === null) arr.push("");
-			else if (typeof val[i] == "object") throw new InvalidArgumentError(`invalid ${key} header`);
-			else {
-				let str = `${val[i]}`;
-				if (!isValidHeaderValue(str)) throw new InvalidArgumentError(`invalid ${key} header`);
-				arr.push(str);
-			}
-			val = arr;
-		} else if (typeof val == "string") {
-			if (!isValidHeaderValue(val)) throw new InvalidArgumentError(`invalid ${key} header`);
-		} else if (val === null) val = "";
-		else if (val = `${val}`, !isValidHeaderValue(val)) throw new InvalidArgumentError(`invalid ${key} header`);
-		if (headerName === "host") {
-			if (request.host !== null) throw new InvalidArgumentError("duplicate host header");
-			if (typeof val != "string") throw new InvalidArgumentError("invalid host header");
-			request.host = val;
-		} else if (headerName === "content-length") {
-			if (request.contentLength !== null) throw new InvalidArgumentError("duplicate content-length header");
-			if (request.contentLength = parseInt(val, 10), !Number.isFinite(request.contentLength)) throw new InvalidArgumentError("invalid content-length header");
-		} else if (request.contentType === null && headerName === "content-type") request.contentType = val, request.headers.push(key, val);
-		else if (headerName === "transfer-encoding" || headerName === "keep-alive" || headerName === "upgrade") throw new InvalidArgumentError(`invalid ${headerName} header`);
-		else if (headerName === "connection") {
-			let value = typeof val == "string" ? val.toLowerCase() : null;
-			if (value !== "close" && value !== "keep-alive") throw new InvalidArgumentError("invalid connection header");
-			value === "close" && (request.reset = !0);
-		} else if (headerName === "expect") throw new NotSupportedError("expect header not supported");
-		else request.headers.push(key, val);
-	}
-	module.exports = Request;
 })), require_dispatcher = __commonJSMin(((exports, module) => {
 	let EventEmitter = require("node:events");
 	var Dispatcher = class extends EventEmitter {
@@ -7434,18 +7455,25 @@ var DecodedURL, init_proxy = __esmMin((() => {
 		else if (isArrayBuffer(object)) source = new Uint8Array(object.slice());
 		else if (ArrayBuffer.isView(object)) source = new Uint8Array(object.buffer.slice(object.byteOffset, object.byteOffset + object.byteLength));
 		else if (util.isFormDataLike(object)) {
-			let boundary = `----formdata-undici-0${`${random(1e11)}`.padStart(11, "0")}`, prefix = `--${boundary}\r\nContent-Disposition: form-data`, escape = (str) => str.replace(/\n/g, "%0A").replace(/\r/g, "%0D").replace(/"/g, "%22"), normalizeLinefeeds = (value) => value.replace(/\r?\n|\r/g, "\r\n"), blobParts = [], rn = new Uint8Array([13, 10]);
+			let boundary = `----formdata-undici-0${`${random(1e11)}`.padStart(11, "0")}`, prefix = `--${boundary}\r
+Content-Disposition: form-data`, escape = (str) => str.replace(/\n/g, "%0A").replace(/\r/g, "%0D").replace(/"/g, "%22"), normalizeLinefeeds = (value) => value.replace(/\r?\n|\r/g, "\r\n"), blobParts = [], rn = new Uint8Array([13, 10]);
 			length = 0;
 			let hasUnknownSizeValue = !1;
 			for (let [name, value] of object) if (typeof value == "string") {
-				let chunk = textEncoder.encode(prefix + `; name="${escape(normalizeLinefeeds(name))}"\r\n\r\n${normalizeLinefeeds(value)}\r\n`);
+				let chunk = textEncoder.encode(prefix + `; name="${escape(normalizeLinefeeds(name))}"\r
+\r
+${normalizeLinefeeds(value)}\r
+`);
 				blobParts.push(chunk), length += chunk.byteLength;
 			} else {
 				let chunk = textEncoder.encode(`${prefix}; name="${escape(normalizeLinefeeds(name))}"` + (value.name ? `; filename="${escape(value.name)}"` : "") + `\r
-Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
+Content-Type: ${value.type || "application/octet-stream"}\r
+\r
+`);
 				blobParts.push(chunk, value, rn), typeof value.size == "number" ? length += chunk.byteLength + value.size + rn.byteLength : hasUnknownSizeValue = !0;
 			}
-			let chunk = textEncoder.encode(`--${boundary}--\r\n`);
+			let chunk = textEncoder.encode(`--${boundary}--\r
+`);
 			blobParts.push(chunk), length += chunk.byteLength, hasUnknownSizeValue && (length = null), source = object, action = async function* () {
 				for (let part of blobParts) part.stream ? yield* part.stream() : yield part;
 			}, type = `multipart/form-data; boundary=${boundary}`;
@@ -7837,11 +7865,17 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 		}
 		if (request.aborted) return !1;
 		method === "HEAD" && (socket[kReset] = !0), (upgrade || method === "CONNECT") && (socket[kReset] = !0), reset != null && (socket[kReset] = reset), client[kMaxRequests] && socket[kCounter]++ >= client[kMaxRequests] && (socket[kReset] = !0), blocking && (socket[kBlocking] = !0);
-		let header = `${method} ${path} HTTP/1.1\r\n`;
-		if (header += typeof host == "string" ? `host: ${host}\r\n` : client[kHostHeader], upgrade ? header += `connection: upgrade\r\nupgrade: ${upgrade}\r\n` : client[kPipelining] && !socket[kReset] ? header += "connection: keep-alive\r\n" : header += "connection: close\r\n", Array.isArray(headers)) for (let n = 0; n < headers.length; n += 2) {
+		let header = `${method} ${path} HTTP/1.1\r
+`;
+		if (header += typeof host == "string" ? `host: ${host}\r
+` : client[kHostHeader], upgrade ? header += `connection: upgrade\r
+upgrade: ${upgrade}\r
+` : client[kPipelining] && !socket[kReset] ? header += "connection: keep-alive\r\n" : header += "connection: close\r\n", Array.isArray(headers)) for (let n = 0; n < headers.length; n += 2) {
 			let key = headers[n + 0], val = headers[n + 1];
-			if (Array.isArray(val)) for (let i = 0; i < val.length; i++) header += `${key}: ${val[i]}\r\n`;
-			else header += `${key}: ${val}\r\n`;
+			if (Array.isArray(val)) for (let i = 0; i < val.length; i++) header += `${key}: ${val[i]}\r
+`;
+			else header += `${key}: ${val}\r
+`;
 		}
 		return channels.sendHeaders.hasSubscribers && channels.sendHeaders.publish({
 			request,
@@ -7888,7 +7922,12 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 	}
 	function writeBuffer(abort, body, client, request, socket, contentLength, header, expectsPayload) {
 		try {
-			body ? util.isBuffer(body) && (assert(contentLength === body.byteLength, "buffer body must have content length"), socket.cork(), socket.write(`${header}content-length: ${contentLength}\r\n\r\n`, "latin1"), socket.write(body), socket.uncork(), request.onBodySent(body), !expectsPayload && request.reset !== !1 && (socket[kReset] = !0)) : contentLength === 0 ? socket.write(`${header}content-length: 0\r\n\r\n`, "latin1") : (assert(contentLength === null, "no body must not have content length"), socket.write(`${header}\r\n`, "latin1")), request.onRequestSent(), client[kResume]();
+			body ? util.isBuffer(body) && (assert(contentLength === body.byteLength, "buffer body must have content length"), socket.cork(), socket.write(`${header}content-length: ${contentLength}\r
+\r
+`, "latin1"), socket.write(body), socket.uncork(), request.onBodySent(body), !expectsPayload && request.reset !== !1 && (socket[kReset] = !0)) : contentLength === 0 ? socket.write(`${header}content-length: 0\r
+\r
+`, "latin1") : (assert(contentLength === null, "no body must not have content length"), socket.write(`${header}\r
+`, "latin1")), request.onRequestSent(), client[kResume]();
 		} catch (err) {
 			abort(err);
 		}
@@ -7898,7 +7937,9 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 		try {
 			if (contentLength != null && contentLength !== body.size) throw new RequestContentLengthMismatchError();
 			let buffer = Buffer.from(await body.arrayBuffer());
-			socket.cork(), socket.write(`${header}content-length: ${contentLength}\r\n\r\n`, "latin1"), socket.write(buffer), socket.uncork(), request.onBodySent(buffer), request.onRequestSent(), !expectsPayload && request.reset !== !1 && (socket[kReset] = !0), client[kResume]();
+			socket.cork(), socket.write(`${header}content-length: ${contentLength}\r
+\r
+`, "latin1"), socket.write(buffer), socket.uncork(), request.onBodySent(buffer), request.onRequestSent(), !expectsPayload && request.reset !== !1 && (socket[kReset] = !0), client[kResume]();
 		} catch (err) {
 			abort(err);
 		}
@@ -7951,7 +7992,12 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 				if (client[kStrictContentLength]) throw new RequestContentLengthMismatchError();
 				process.emitWarning(new RequestContentLengthMismatchError());
 			}
-			socket.cork(), bytesWritten === 0 && (!expectsPayload && request.reset !== !1 && (socket[kReset] = !0), contentLength === null ? socket.write(`${header}transfer-encoding: chunked\r\n`, "latin1") : socket.write(`${header}content-length: ${contentLength}\r\n\r\n`, "latin1")), contentLength === null && socket.write(`\r\n${len.toString(16)}\r\n`, "latin1"), this.bytesWritten += len;
+			socket.cork(), bytesWritten === 0 && (!expectsPayload && request.reset !== !1 && (socket[kReset] = !0), contentLength === null ? socket.write(`${header}transfer-encoding: chunked\r
+`, "latin1") : socket.write(`${header}content-length: ${contentLength}\r
+\r
+`, "latin1")), contentLength === null && socket.write(`\r
+${len.toString(16)}\r
+`, "latin1"), this.bytesWritten += len;
 			let ret = socket.write(chunk);
 			return socket.uncork(), request.onBodySent(chunk), ret || socket[kParser].timeout && socket[kParser].timeoutType === 3 && socket[kParser].timeout.refresh && socket[kParser].timeout.refresh(), ret;
 		}
@@ -7959,7 +8005,10 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 			let { socket, contentLength, client, bytesWritten, expectsPayload, header, request } = this;
 			if (request.onRequestSent(), socket[kWriting] = !1, socket[kError]) throw socket[kError];
 			if (!socket.destroyed) {
-				if (bytesWritten === 0 ? expectsPayload ? socket.write(`${header}content-length: 0\r\n\r\n`, "latin1") : socket.write(`${header}\r\n`, "latin1") : contentLength === null && socket.write("\r\n0\r\n\r\n", "latin1"), contentLength !== null && bytesWritten !== contentLength) {
+				if (bytesWritten === 0 ? expectsPayload ? socket.write(`${header}content-length: 0\r
+\r
+`, "latin1") : socket.write(`${header}\r
+`, "latin1") : contentLength === null && socket.write("\r\n0\r\n\r\n", "latin1"), contentLength !== null && bytesWritten !== contentLength) {
 					if (client[kStrictContentLength]) throw new RequestContentLengthMismatchError();
 					process.emitWarning(new RequestContentLengthMismatchError());
 				}
@@ -8273,7 +8322,28 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 		async *[Symbol.asyncIterator]() {
 			assert(!this[kBodyUsed], "disturbed"), this[kBodyUsed] = !0, yield* this[kBody];
 		}
-	}, RedirectHandler = class {
+	};
+	function parseLocation(statusCode, headers) {
+		if (redirectableStatusCodes.indexOf(statusCode) === -1) return null;
+		for (let i = 0; i < headers.length; i += 2) if (headers[i].length === 8 && util.headerNameToString(headers[i]) === "location") return headers[i + 1];
+	}
+	function shouldRemoveHeader(header, removeContent, unknownOrigin) {
+		if (header.length === 4) return util.headerNameToString(header) === "host";
+		if (removeContent && util.headerNameToString(header).startsWith("content-")) return !0;
+		if (unknownOrigin && (header.length === 13 || header.length === 6 || header.length === 19)) {
+			let name = util.headerNameToString(header);
+			return name === "authorization" || name === "cookie" || name === "proxy-authorization";
+		}
+		return !1;
+	}
+	function cleanRequestHeaders(headers, removeContent, unknownOrigin) {
+		let ret = [];
+		if (Array.isArray(headers)) for (let i = 0; i < headers.length; i += 2) shouldRemoveHeader(headers[i], removeContent, unknownOrigin) || ret.push(headers[i], headers[i + 1]);
+		else if (headers && typeof headers == "object") for (let key of Object.keys(headers)) shouldRemoveHeader(key, removeContent, unknownOrigin) || ret.push(key, headers[key]);
+		else assert(headers == null, "headers must be an object or an array");
+		return ret;
+	}
+	module.exports = class {
 		constructor(dispatch, maxRedirections, opts, handler) {
 			if (maxRedirections != null && (!Number.isInteger(maxRedirections) || maxRedirections < 0)) throw new InvalidArgumentError("maxRedirections must be a positive number");
 			util.validateHandler(handler, opts.method, opts.upgrade), this.dispatch = dispatch, this.location = null, this.abort = null, this.opts = {
@@ -8313,27 +8383,6 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 			this.handler.onBodySent && this.handler.onBodySent(chunk);
 		}
 	};
-	function parseLocation(statusCode, headers) {
-		if (redirectableStatusCodes.indexOf(statusCode) === -1) return null;
-		for (let i = 0; i < headers.length; i += 2) if (headers[i].length === 8 && util.headerNameToString(headers[i]) === "location") return headers[i + 1];
-	}
-	function shouldRemoveHeader(header, removeContent, unknownOrigin) {
-		if (header.length === 4) return util.headerNameToString(header) === "host";
-		if (removeContent && util.headerNameToString(header).startsWith("content-")) return !0;
-		if (unknownOrigin && (header.length === 13 || header.length === 6 || header.length === 19)) {
-			let name = util.headerNameToString(header);
-			return name === "authorization" || name === "cookie" || name === "proxy-authorization";
-		}
-		return !1;
-	}
-	function cleanRequestHeaders(headers, removeContent, unknownOrigin) {
-		let ret = [];
-		if (Array.isArray(headers)) for (let i = 0; i < headers.length; i += 2) shouldRemoveHeader(headers[i], removeContent, unknownOrigin) || ret.push(headers[i], headers[i + 1]);
-		else if (headers && typeof headers == "object") for (let key of Object.keys(headers)) shouldRemoveHeader(key, removeContent, unknownOrigin) || ret.push(key, headers[key]);
-		else assert(headers == null, "headers must be an object or an array");
-		return ret;
-	}
-	module.exports = RedirectHandler;
 })), require_redirect_interceptor = __commonJSMin(((exports, module) => {
 	let RedirectHandler = require_redirect_handler();
 	module.exports = function({ maxRedirections: defaultMaxRedirections }) {
@@ -8389,7 +8438,8 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 					autoSelectFamilyAttemptTimeout
 				} : void 0,
 				...connect
-			})), interceptors?.Client && Array.isArray(interceptors.Client) ? (this[kInterceptors] = interceptors.Client, deprecatedInterceptorWarned || (deprecatedInterceptorWarned = !0, process.emitWarning("Client.Options#interceptor is deprecated. Use Dispatcher#compose instead.", { code: "UNDICI-CLIENT-INTERCEPTOR-DEPRECATED" }))) : this[kInterceptors] = [createRedirectInterceptor({ maxRedirections })], this[kUrl] = util.parseOrigin(url), this[kConnector] = connect, this[kPipelining] = pipelining ?? 1, this[kMaxHeadersSize] = maxHeaderSize || http.maxHeaderSize, this[kKeepAliveDefaultTimeout] = keepAliveTimeout ?? 4e3, this[kKeepAliveMaxTimeout] = keepAliveMaxTimeout ?? 6e5, this[kKeepAliveTimeoutThreshold] = keepAliveTimeoutThreshold ?? 2e3, this[kKeepAliveTimeoutValue] = this[kKeepAliveDefaultTimeout], this[kServerName] = null, this[kLocalAddress] = localAddress ?? null, this[kResuming] = 0, this[kNeedDrain] = 0, this[kHostHeader] = `host: ${this[kUrl].hostname}${this[kUrl].port ? `:${this[kUrl].port}` : ""}\r\n`, this[kBodyTimeout] = bodyTimeout ?? 3e5, this[kHeadersTimeout] = headersTimeout ?? 3e5, this[kStrictContentLength] = strictContentLength ?? !0, this[kMaxRedirections] = maxRedirections, this[kMaxRequests] = maxRequestsPerClient, this[kClosedResolve] = null, this[kMaxResponseSize] = maxResponseSize > -1 ? maxResponseSize : -1, this[kMaxConcurrentStreams] = maxConcurrentStreams ?? 100, this[kHTTPContext] = null, this[kQueue] = [], this[kRunningIdx] = 0, this[kPendingIdx] = 0, this[kResume] = (sync) => resume(this, sync), this[kOnError] = (err) => onError(this, err);
+			})), interceptors?.Client && Array.isArray(interceptors.Client) ? (this[kInterceptors] = interceptors.Client, deprecatedInterceptorWarned || (deprecatedInterceptorWarned = !0, process.emitWarning("Client.Options#interceptor is deprecated. Use Dispatcher#compose instead.", { code: "UNDICI-CLIENT-INTERCEPTOR-DEPRECATED" }))) : this[kInterceptors] = [createRedirectInterceptor({ maxRedirections })], this[kUrl] = util.parseOrigin(url), this[kConnector] = connect, this[kPipelining] = pipelining ?? 1, this[kMaxHeadersSize] = maxHeaderSize || http.maxHeaderSize, this[kKeepAliveDefaultTimeout] = keepAliveTimeout ?? 4e3, this[kKeepAliveMaxTimeout] = keepAliveMaxTimeout ?? 6e5, this[kKeepAliveTimeoutThreshold] = keepAliveTimeoutThreshold ?? 2e3, this[kKeepAliveTimeoutValue] = this[kKeepAliveDefaultTimeout], this[kServerName] = null, this[kLocalAddress] = localAddress ?? null, this[kResuming] = 0, this[kNeedDrain] = 0, this[kHostHeader] = `host: ${this[kUrl].hostname}${this[kUrl].port ? `:${this[kUrl].port}` : ""}\r
+`, this[kBodyTimeout] = bodyTimeout ?? 3e5, this[kHeadersTimeout] = headersTimeout ?? 3e5, this[kStrictContentLength] = strictContentLength ?? !0, this[kMaxRedirections] = maxRedirections, this[kMaxRequests] = maxRequestsPerClient, this[kClosedResolve] = null, this[kMaxResponseSize] = maxResponseSize > -1 ? maxResponseSize : -1, this[kMaxConcurrentStreams] = maxConcurrentStreams ?? 100, this[kHTTPContext] = null, this[kQueue] = [], this[kRunningIdx] = 0, this[kPendingIdx] = 0, this[kResume] = (sync) => resume(this, sync), this[kOnError] = (err) => onError(this, err);
 		}
 		get pipelining() {
 			return this[kPipelining];
@@ -8902,7 +8952,19 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 		async [kDestroy](err) {
 			return this.#client.destroy(err);
 		}
-	}, ProxyAgent = class extends DispatcherBase {
+	};
+	function buildHeaders(headers) {
+		if (Array.isArray(headers)) {
+			let headersPair = {};
+			for (let i = 0; i < headers.length; i += 2) headersPair[headers[i]] = headers[i + 1];
+			return headersPair;
+		}
+		return headers;
+	}
+	function throwIfProxyAuthIsSent(headers) {
+		if (headers && Object.keys(headers).find((key) => key.toLowerCase() === "proxy-authorization")) throw new InvalidArgumentError("Proxy-Authorization should be sent in ProxyAgent constructor");
+	}
+	module.exports = class extends DispatcherBase {
 		constructor(opts) {
 			if (super(), !opts || typeof opts == "object" && !(opts instanceof URL) && !opts.uri) throw new InvalidArgumentError("Proxy uri is mandatory");
 			let { clientFactory = defaultFactory } = opts;
@@ -8978,18 +9040,6 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 			await this[kAgent].destroy(), await this[kClient].destroy();
 		}
 	};
-	function buildHeaders(headers) {
-		if (Array.isArray(headers)) {
-			let headersPair = {};
-			for (let i = 0; i < headers.length; i += 2) headersPair[headers[i]] = headers[i + 1];
-			return headersPair;
-		}
-		return headers;
-	}
-	function throwIfProxyAuthIsSent(headers) {
-		if (headers && Object.keys(headers).find((key) => key.toLowerCase() === "proxy-authorization")) throw new InvalidArgumentError("Proxy-Authorization should be sent in ProxyAgent constructor");
-	}
-	module.exports = ProxyAgent;
 })), require_env_http_proxy_agent = __commonJSMin(((exports, module) => {
 	let DispatcherBase = require_dispatcher_base(), { kClose, kDestroy, kClosed, kDestroyed, kDispatch, kNoProxyAgent, kHttpProxyAgent, kHttpsProxyAgent } = require_symbols$4(), ProxyAgent = require_proxy_agent(), Agent = require_agent(), DEFAULT_PORTS = {
 		"http:": 80,
@@ -9273,78 +9323,6 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 	};
 })), require_readable$2 = __commonJSMin(((exports, module) => {
 	let assert = require("node:assert"), { Readable } = require("node:stream"), { RequestAbortedError, NotSupportedError, InvalidArgumentError, AbortError } = require_errors$2(), util = require_util$11(), { ReadableStreamFrom } = require_util$11(), kConsume = Symbol("kConsume"), kReading = Symbol("kReading"), kBody = Symbol("kBody"), kAbort = Symbol("kAbort"), kContentType = Symbol("kContentType"), kContentLength = Symbol("kContentLength"), noop = () => {};
-	var BodyReadable = class extends Readable {
-		constructor({ resume, abort, contentType = "", contentLength, highWaterMark = 65536 }) {
-			super({
-				autoDestroy: !0,
-				read: resume,
-				highWaterMark
-			}), this._readableState.dataEmitted = !1, this[kAbort] = abort, this[kConsume] = null, this[kBody] = null, this[kContentType] = contentType, this[kContentLength] = contentLength, this[kReading] = !1;
-		}
-		destroy(err) {
-			return !err && !this._readableState.endEmitted && (err = new RequestAbortedError()), err && this[kAbort](), super.destroy(err);
-		}
-		_destroy(err, callback) {
-			this[kReading] ? callback(err) : setImmediate(() => {
-				callback(err);
-			});
-		}
-		on(ev, ...args) {
-			return (ev === "data" || ev === "readable") && (this[kReading] = !0), super.on(ev, ...args);
-		}
-		addListener(ev, ...args) {
-			return this.on(ev, ...args);
-		}
-		off(ev, ...args) {
-			let ret = super.off(ev, ...args);
-			return (ev === "data" || ev === "readable") && (this[kReading] = this.listenerCount("data") > 0 || this.listenerCount("readable") > 0), ret;
-		}
-		removeListener(ev, ...args) {
-			return this.off(ev, ...args);
-		}
-		push(chunk) {
-			return this[kConsume] && chunk !== null ? (consumePush(this[kConsume], chunk), !this[kReading] || super.push(chunk)) : super.push(chunk);
-		}
-		async text() {
-			return consume(this, "text");
-		}
-		async json() {
-			return consume(this, "json");
-		}
-		async blob() {
-			return consume(this, "blob");
-		}
-		async bytes() {
-			return consume(this, "bytes");
-		}
-		async arrayBuffer() {
-			return consume(this, "arrayBuffer");
-		}
-		async formData() {
-			throw new NotSupportedError();
-		}
-		get bodyUsed() {
-			return util.isDisturbed(this);
-		}
-		get body() {
-			return this[kBody] || (this[kBody] = ReadableStreamFrom(this), this[kConsume] && (this[kBody].getReader(), assert(this[kBody].locked))), this[kBody];
-		}
-		async dump(opts) {
-			let limit = Number.isFinite(opts?.limit) ? opts.limit : 131072, signal = opts?.signal;
-			if (signal != null && (typeof signal != "object" || !("aborted" in signal))) throw new InvalidArgumentError("signal must be an AbortSignal");
-			return signal?.throwIfAborted(), this._readableState.closeEmitted ? null : await new Promise((resolve, reject) => {
-				this[kContentLength] > limit && this.destroy(new AbortError());
-				let onAbort = () => {
-					this.destroy(signal.reason ?? new AbortError());
-				};
-				signal?.addEventListener("abort", onAbort), this.on("close", function() {
-					signal?.removeEventListener("abort", onAbort), signal?.aborted ? reject(signal.reason ?? new AbortError()) : resolve(null);
-				}).on("error", noop).on("data", function(chunk) {
-					limit -= chunk.length, limit <= 0 && this.destroy();
-				}).resume();
-			});
-		}
-	};
 	function isLocked(self) {
 		return self[kBody] && self[kBody].locked === !0 || self[kConsume];
 	}
@@ -9417,7 +9395,78 @@ Content-Type: ${value.type || "application/octet-stream"}\r\n\r\n`);
 		consume.body !== null && (err ? consume.reject(err) : consume.resolve(), consume.type = null, consume.stream = null, consume.resolve = null, consume.reject = null, consume.length = 0, consume.body = null);
 	}
 	module.exports = {
-		Readable: BodyReadable,
+		Readable: class extends Readable {
+			constructor({ resume, abort, contentType = "", contentLength, highWaterMark = 65536 }) {
+				super({
+					autoDestroy: !0,
+					read: resume,
+					highWaterMark
+				}), this._readableState.dataEmitted = !1, this[kAbort] = abort, this[kConsume] = null, this[kBody] = null, this[kContentType] = contentType, this[kContentLength] = contentLength, this[kReading] = !1;
+			}
+			destroy(err) {
+				return !err && !this._readableState.endEmitted && (err = new RequestAbortedError()), err && this[kAbort](), super.destroy(err);
+			}
+			_destroy(err, callback) {
+				this[kReading] ? callback(err) : setImmediate(() => {
+					callback(err);
+				});
+			}
+			on(ev, ...args) {
+				return (ev === "data" || ev === "readable") && (this[kReading] = !0), super.on(ev, ...args);
+			}
+			addListener(ev, ...args) {
+				return this.on(ev, ...args);
+			}
+			off(ev, ...args) {
+				let ret = super.off(ev, ...args);
+				return (ev === "data" || ev === "readable") && (this[kReading] = this.listenerCount("data") > 0 || this.listenerCount("readable") > 0), ret;
+			}
+			removeListener(ev, ...args) {
+				return this.off(ev, ...args);
+			}
+			push(chunk) {
+				return this[kConsume] && chunk !== null ? (consumePush(this[kConsume], chunk), !this[kReading] || super.push(chunk)) : super.push(chunk);
+			}
+			async text() {
+				return consume(this, "text");
+			}
+			async json() {
+				return consume(this, "json");
+			}
+			async blob() {
+				return consume(this, "blob");
+			}
+			async bytes() {
+				return consume(this, "bytes");
+			}
+			async arrayBuffer() {
+				return consume(this, "arrayBuffer");
+			}
+			async formData() {
+				throw new NotSupportedError();
+			}
+			get bodyUsed() {
+				return util.isDisturbed(this);
+			}
+			get body() {
+				return this[kBody] || (this[kBody] = ReadableStreamFrom(this), this[kConsume] && (this[kBody].getReader(), assert(this[kBody].locked))), this[kBody];
+			}
+			async dump(opts) {
+				let limit = Number.isFinite(opts?.limit) ? opts.limit : 131072, signal = opts?.signal;
+				if (signal != null && (typeof signal != "object" || !("aborted" in signal))) throw new InvalidArgumentError("signal must be an AbortSignal");
+				return signal?.throwIfAborted(), this._readableState.closeEmitted ? null : await new Promise((resolve, reject) => {
+					this[kContentLength] > limit && this.destroy(new AbortError());
+					let onAbort = () => {
+						this.destroy(signal.reason ?? new AbortError());
+					};
+					signal?.addEventListener("abort", onAbort), this.on("close", function() {
+						signal?.removeEventListener("abort", onAbort), signal?.aborted ? reject(signal.reason ?? new AbortError()) : resolve(null);
+					}).on("error", noop).on("data", function(chunk) {
+						limit -= chunk.length, limit <= 0 && this.destroy();
+					}).resume();
+				});
+			}
+		},
 		chunksDecode
 	};
 })), require_util$9 = __commonJSMin(((exports, module) => {
@@ -12206,11 +12255,7 @@ ${pendingInterceptorsFormatter.format(pending)}
 	}
 	module.exports = { getEncoding };
 })), require_util$8 = __commonJSMin(((exports, module) => {
-	let { kState, kError, kResult, kAborted, kLastProgressEventFired } = require_symbols$2(), { ProgressEvent } = require_progressevent(), { getEncoding } = require_encoding(), { serializeAMimeType, parseMIMEType } = require_data_url(), { types } = require("node:util"), { StringDecoder } = require("string_decoder"), { btoa } = require("node:buffer"), staticPropertyDescriptors = {
-		enumerable: !0,
-		writable: !1,
-		configurable: !1
-	};
+	let { kState, kError, kResult, kAborted, kLastProgressEventFired } = require_symbols$2(), { ProgressEvent } = require_progressevent(), { getEncoding } = require_encoding(), { serializeAMimeType, parseMIMEType } = require_data_url(), { types } = require("node:util"), { StringDecoder } = require("string_decoder"), { btoa } = require("node:buffer");
 	function readOperation(fr, blob, type, encodingName) {
 		if (fr[kState] === "loading") throw new DOMException("Invalid state", "InvalidStateError");
 		fr[kState] = "loading", fr[kResult] = null, fr[kError] = null;
@@ -12293,7 +12338,11 @@ ${pendingInterceptorsFormatter.format(pending)}
 		return sequences.reduce((a, b) => (a.set(b, offset), offset += b.byteLength, a), new Uint8Array(size));
 	}
 	module.exports = {
-		staticPropertyDescriptors,
+		staticPropertyDescriptors: {
+			enumerable: !0,
+			writable: !1,
+			configurable: !1
+		},
 		readOperation,
 		fireAProgressEvent
 	};
@@ -13779,7 +13828,18 @@ ${pendingInterceptorsFormatter.format(pending)}
 	} };
 })), require_sender = __commonJSMin(((exports, module) => {
 	let { WebsocketFrameSend } = require_frame(), { opcodes, sendHints } = require_constants$2(), FixedQueue = require_fixed_queue(), FastBuffer = Buffer[Symbol.species];
-	var SendQueue = class {
+	function createFrame(data, hint) {
+		return new WebsocketFrameSend(toBuffer(data, hint)).createFrame(hint === sendHints.string ? opcodes.TEXT : opcodes.BINARY);
+	}
+	function toBuffer(data, hint) {
+		switch (hint) {
+			case sendHints.string: return Buffer.from(data);
+			case sendHints.arrayBuffer:
+			case sendHints.blob: return new FastBuffer(data);
+			case sendHints.typedArray: return new FastBuffer(data.buffer, data.byteOffset, data.byteLength);
+		}
+	}
+	module.exports = { SendQueue: class {
 		#queue = new FixedQueue();
 		#running = !1;
 		#socket;
@@ -13818,19 +13878,7 @@ ${pendingInterceptorsFormatter.format(pending)}
 			}
 			this.#running = !1;
 		}
-	};
-	function createFrame(data, hint) {
-		return new WebsocketFrameSend(toBuffer(data, hint)).createFrame(hint === sendHints.string ? opcodes.TEXT : opcodes.BINARY);
-	}
-	function toBuffer(data, hint) {
-		switch (hint) {
-			case sendHints.string: return Buffer.from(data);
-			case sendHints.arrayBuffer:
-			case sendHints.blob: return new FastBuffer(data);
-			case sendHints.typedArray: return new FastBuffer(data.buffer, data.byteOffset, data.byteLength);
-		}
-	}
-	module.exports = { SendQueue };
+	} };
 })), require_websocket = __commonJSMin(((exports, module) => {
 	let { webidl } = require_webidl(), { URLSerializer } = require_data_url(), { environmentSettingsObject } = require_util$10(), { staticPropertyDescriptors, states, sentCloseFrameState, sendHints } = require_constants$2(), { kWebSocketURL, kReadyState, kController, kBinaryType, kResponse, kSentClose, kByteParser } = require_symbols(), { isConnecting, isEstablished, isClosing, isValidSubprotocol, fireEvent } = require_util$5(), { establishWebSocketConnection, closeWebSocketConnection } = require_connection(), { ByteParser } = require_receiver(), { kEnumerableProperty, isBlobLike } = require_util$11(), { getGlobalDispatcher } = require_global(), { types } = require("node:util"), { ErrorEvent, CloseEvent } = require_events(), { SendQueue } = require_sender();
 	var WebSocket = class WebSocket extends EventTarget {
@@ -14142,7 +14190,8 @@ ${pendingInterceptorsFormatter.format(pending)}
 				let valueBytes = line.length - valueStart, dataSize = this.eventFieldSizes.data + (event.data === void 0 ? 0 : 1) + valueBytes;
 				this.setEventFieldSize("data", dataSize);
 				let value = line.toString("utf8", valueStart);
-				event.data === void 0 ? event.data = value : event.data += `\n${value}`, this.dataLineCount++;
+				event.data === void 0 ? event.data = value : event.data += `
+${value}`, this.dataLineCount++;
 			} else isFieldName(line, fieldLength, RETRY) ? isASCIINumberBytes(line, valueStart) && (this.setEventFieldSize("retry", line.length - valueStart), event.retry = line.toString("utf8", valueStart)) : isFieldName(line, fieldLength, ID) ? isValidLastEventIdBytes(line, valueStart) && (this.setEventFieldSize("id", line.length - valueStart), event.id = line.toString("utf8", valueStart)) : isFieldName(line, fieldLength, EVENT) && valueStart < line.length && (this.setEventFieldSize("event", line.length - valueStart), event.event = line.toString("utf8", valueStart));
 		}
 		setEventFieldSize(field, size) {
@@ -14982,7 +15031,8 @@ function normalizeInputNames(env, names, lists = []) {
 		let legacyEnvName = inputEnvName(legacy), value = env[legacyEnvName] ?? "";
 		if (delete env[legacyEnvName], !value.trim()) continue;
 		let envName = inputEnvName(name), current = env[envName] ?? "";
-		current.trim() ? lists.includes(name) ? env[envName] = `${current}\n${value}` : current.trim() !== value.trim() && warnings.push(`Ignored ${legacy}, as ${name} is also set.`) : env[envName] = value;
+		current.trim() ? lists.includes(name) ? env[envName] = `${current}
+${value}` : current.trim() !== value.trim() && warnings.push(`Ignored ${legacy}, as ${name} is also set.`) : env[envName] = value;
 	}
 	return warnings;
 }
@@ -19372,7 +19422,8 @@ var import_package_version, init_user_agent = __esmMin((() => {
 		}
 	}, NetworkError = class extends Error {
 		constructor(code) {
-			let message = `Unable to make request: ${code}\nIf you are using self-hosted runners, please make sure your runner has access to all GitHub endpoints: https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners#communication-between-self-hosted-runners-and-github`;
+			let message = `Unable to make request: ${code}
+If you are using self-hosted runners, please make sure your runner has access to all GitHub endpoints: https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners#communication-between-self-hosted-runners-and-github`;
 			super(message), this.code = code, this.name = "NetworkError";
 		}
 	}, NetworkError.isNetworkErrorCode = (code) => code ? [
@@ -20052,7 +20103,8 @@ var errorSanitizer, RestError$1, init_restError$1 = __esmMin((() => {
 				maxSockets: this.request.agent.maxSockets
 			} : void 0;
 			Object.defineProperty(this, custom, {
-				value: () => `RestError: ${this.message} \n ${errorSanitizer.sanitize({
+				value: () => `RestError: ${this.message} 
+ ${errorSanitizer.sanitize({
 					...this,
 					request: {
 						...this.request,
@@ -21164,7 +21216,7 @@ var tlsPolicyName, init_tlsPolicy$1 = __esmMin((() => {
 	function formatArgs(args) {
 		let { namespace: name, useColors } = this;
 		if (useColors) {
-			let c = this.color, colorCode = "\x1B[3" + (c < 8 ? c : "8;5;" + c), prefix = `  ${colorCode};1m${name} \u001B[0m`;
+			let c = this.color, colorCode = "\x1B[3" + (c < 8 ? c : "8;5;" + c), prefix = `  ${colorCode};1m${name} [0m`;
 			args[0] = prefix + args[0].split("\n").join("\n" + prefix), args.push(colorCode + "m+" + module.exports.humanize(this.diff) + "\x1B[0m");
 		} else args[0] = getDate() + name + " " + args[0];
 	}
@@ -21430,15 +21482,18 @@ var tlsPolicyName, init_tlsPolicy$1 = __esmMin((() => {
 			if (!opts.host) throw TypeError("No \"host\" provided");
 			let socket;
 			proxy.protocol === "https:" ? (debug("Creating `tls.Socket`: %o", this.connectOpts), socket = tls.connect(setServernameFromNonIpHost(this.connectOpts))) : (debug("Creating `net.Socket`: %o", this.connectOpts), socket = net.connect(this.connectOpts));
-			let headers = typeof this.proxyHeaders == "function" ? this.proxyHeaders() : { ...this.proxyHeaders }, host = net.isIPv6(opts.host) ? `[${opts.host}]` : opts.host, payload = `CONNECT ${host}:${opts.port} HTTP/1.1\r\n`;
+			let headers = typeof this.proxyHeaders == "function" ? this.proxyHeaders() : { ...this.proxyHeaders }, host = net.isIPv6(opts.host) ? `[${opts.host}]` : opts.host, payload = `CONNECT ${host}:${opts.port} HTTP/1.1\r
+`;
 			if (proxy.username || proxy.password) {
 				let auth = `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`;
 				headers["Proxy-Authorization"] = `Basic ${Buffer.from(auth).toString("base64")}`;
 			}
 			headers.Host = `${host}:${opts.port}`, headers["Proxy-Connection"] ||= this.keepAlive ? "Keep-Alive" : "close";
-			for (let name of Object.keys(headers)) payload += `${name}: ${headers[name]}\r\n`;
+			for (let name of Object.keys(headers)) payload += `${name}: ${headers[name]}\r
+`;
 			let proxyResponsePromise = (0, parse_proxy_response_1.parseProxyResponse)(socket);
-			socket.write(`${payload}\r\n`);
+			socket.write(`${payload}\r
+`);
 			let { connect, buffered } = await proxyResponsePromise;
 			if (req.emit("proxyConnect", connect), this.emit("proxyConnect", connect, req), connect.statusCode === 200) return req.once("socket", resume), opts.secureEndpoint ? (debug("Upgrading socket connection to TLS"), tls.connect({
 				...omit(setServernameFromNonIpHost(opts), "host", "path", "port"),
@@ -21678,7 +21733,8 @@ function generateBoundary() {
 }
 function encodeHeaders(headers) {
 	let result = "";
-	for (let [key, value] of headers) result += `${key}: ${value}\r\n`;
+	for (let [key, value] of headers) result += `${key}: ${value}\r
+`;
 	return result;
 }
 function getLength(source) {
@@ -21702,7 +21758,8 @@ async function buildRequestBody(request, parts, boundary) {
 			stringToUint8Array$1(encodeHeaders(part.headers), "utf-8"),
 			stringToUint8Array$1("\r\n", "utf-8"),
 			part.body,
-			stringToUint8Array$1(`\r\n--${boundary}`, "utf-8")
+			stringToUint8Array$1(`\r
+--${boundary}`, "utf-8")
 		]),
 		stringToUint8Array$1("--\r\n\r\n", "utf-8")
 	], contentLength = getTotalLength(sources);
@@ -24679,7 +24736,7 @@ function getIgnoreAttributesFn$1(ignoreAttributes) {
 		for (let pattern of ignoreAttributes) if (typeof pattern == "string" && attrName === pattern || pattern instanceof RegExp && pattern.test(attrName)) return !0;
 	} : () => !1;
 }
-var init_ignoreAttributes$1 = __esmMin((() => {})), Expression, init_Expression = __esmMin((() => {
+var Expression, init_Expression = __esmMin((() => {
 	Expression = class {
 		constructor(pattern, options = {}, data) {
 			this.pattern = pattern, this.separator = options.separator || ".", this.segments = this._parse(pattern), this.data = data, this._hasDeepWildcard = this.segments.some((seg) => seg.type === "deep-wildcard"), this._hasAttributeCondition = this.segments.some((seg) => seg.attrName !== void 0), this._hasPositionSelector = this.segments.some((seg) => seg.position !== void 0);
@@ -25887,7 +25944,7 @@ function sanitizeName(name, options) {
 	return DANGEROUS_PROPERTY_NAMES.includes(name) ? options.onDangerousProperty(name) : name;
 }
 var OrderedObjParser, attrsRegx, parseXml, init_OrderedObjParser = __esmMin((() => {
-	init_util$1(), init_xmlNode(), init_DocTypeReader(), init_strnum(), init_ignoreAttributes$1(), init_src$2(), init_src$4(), init_src$1(), OrderedObjParser = class {
+	init_util$1(), init_xmlNode(), init_DocTypeReader(), init_strnum(), init_src$2(), init_src$4(), init_src$1(), OrderedObjParser = class {
 		constructor(options, externalEntities) {
 			this.options = options, this.currentNode = null, this.tagsNodeStack = [], this.parseXml = parseXml, this.parseTextData = parseTextData, this.resolveNameSpace = resolveNameSpace, this.buildAttributesMap = buildAttributesMap, this.isItStopNode = isItStopNode, this.replaceEntitiesValue = replaceEntitiesValue$1, this.readStopNodeData = readStopNodeData, this.saveTextToParentTag = saveTextToParentTag, this.addChild = addChild, this.ignoreAttributesFn = getIgnoreAttributesFn$1(this.options.ignoreAttributes), this.entityExpansionCount = 0, this.currentExpandedLength = 0, this.doctypefound = !1;
 			let namedEntities = { ...XML };
@@ -26265,7 +26322,6 @@ function getIgnoreAttributesFn(ignoreAttributes) {
 		for (let pattern of ignoreAttributes) if (typeof pattern == "string" && attrName === pattern || pattern instanceof RegExp && pattern.test(attrName)) return !0;
 	} : () => !1;
 }
-var init_ignoreAttributes = __esmMin((() => {}));
 // node_modules/.pnpm/fast-xml-builder@1.3.2/node_modules/fast-xml-builder/src/fxb.js
 function Builder(options) {
 	if (this.options = Object.assign({}, defaultOptions, options), this.options.stopNodes && Array.isArray(this.options.stopNodes) && (this.options.stopNodes = this.options.stopNodes.map((node) => typeof node == "string" && node.startsWith("*.") ? ".." + node.substring(2) : node)), this.stopNodeExpressions = [], this.options.stopNodes && Array.isArray(this.options.stopNodes)) for (let i = 0; i < this.options.stopNodes.length; i++) {
@@ -26306,7 +26362,7 @@ function isAttribute(name) {
 	return name.startsWith(this.options.attributeNamePrefix) && name !== this.options.textNodeName ? name.substr(this.attrPrefixLen) : !1;
 }
 var defaultOptions, init_fxb = __esmMin((() => {
-	init_orderedJs2Xml(), init_ignoreAttributes(), init_src$2(), init_src$3(), defaultOptions = {
+	init_orderedJs2Xml(), init_src$2(), init_src$3(), defaultOptions = {
 		attributeNamePrefix: "@_",
 		attributesGroupName: !1,
 		textNodeName: "#text",
@@ -28111,7 +28167,8 @@ var table_lv0, table_lv2, table_lv4, init_SharedKeyComparator = __esmMin((() => 
 			headersArray.sort((a, b) => compareHeader(a.name.toLowerCase(), b.name.toLowerCase())), headersArray = headersArray.filter((value, index, array) => !(index > 0 && value.name.toLowerCase() === array[index - 1].name.toLowerCase()));
 			let canonicalizedHeadersStringToSign = "";
 			return headersArray.forEach((header) => {
-				canonicalizedHeadersStringToSign += `${header.name.toLowerCase().trimRight()}:${header.value.trimLeft()}\n`;
+				canonicalizedHeadersStringToSign += `${header.name.toLowerCase().trimRight()}:${header.value.trimLeft()}
+`;
 			}), canonicalizedHeadersStringToSign;
 		}
 		getCanonicalizedResourceString(request) {
@@ -28125,7 +28182,8 @@ var table_lv0, table_lv2, table_lv4, init_SharedKeyComparator = __esmMin((() => 
 					lowercaseQueries[lowercaseKey] = queries[key], queryKeys.push(lowercaseKey);
 				}
 				queryKeys.sort();
-				for (let key of queryKeys) canonicalizedResourceString += `\n${key}:${decodeURIComponent(lowercaseQueries[key])}`;
+				for (let key of queryKeys) canonicalizedResourceString += `
+${key}:${decodeURIComponent(lowercaseQueries[key])}`;
 			}
 			return canonicalizedResourceString;
 		}
@@ -28384,7 +28442,8 @@ function storageSharedKeyCredentialPolicy(options) {
 		headersArray.sort((a, b) => compareHeader(a.name.toLowerCase(), b.name.toLowerCase())), headersArray = headersArray.filter((value, index, array) => !(index > 0 && value.name.toLowerCase() === array[index - 1].name.toLowerCase()));
 		let canonicalizedHeadersStringToSign = "";
 		return headersArray.forEach((header) => {
-			canonicalizedHeadersStringToSign += `${header.name.toLowerCase().trimRight()}:${header.value.trimLeft()}\n`;
+			canonicalizedHeadersStringToSign += `${header.name.toLowerCase().trimRight()}:${header.value.trimLeft()}
+`;
 		}), canonicalizedHeadersStringToSign;
 	}
 	function getCanonicalizedResourceString(request) {
@@ -28398,7 +28457,8 @@ function storageSharedKeyCredentialPolicy(options) {
 				lowercaseQueries[lowercaseKey] = queries[key], queryKeys.push(lowercaseKey);
 			}
 			queryKeys.sort();
-			for (let key of queryKeys) canonicalizedResourceString += `\n${key}:${decodeURIComponent(lowercaseQueries[key])}`;
+			for (let key of queryKeys) canonicalizedResourceString += `
+${key}:${decodeURIComponent(lowercaseQueries[key])}`;
 		}
 		return canonicalizedResourceString;
 	}
@@ -41757,7 +41817,7 @@ var fsStat, fsCreateReadStream, init_utils$2 = __esmMin((() => {
 				if (!buffer) try {
 					buffer = Buffer.alloc(count);
 				} catch (error) {
-					throw Error(`Unable to allocate the buffer of size: ${count}(in bytes). Please try passing your own buffer to the "downloadToBuffer" method or try using other methods like "download" or "downloadToFile".\t ${error.message}`);
+					throw Error(`Unable to allocate the buffer of size: ${count}(in bytes). Please try passing your own buffer to the "downloadToBuffer" method or try using other methods like "download" or "downloadToFile".	 ${error.message}`);
 				}
 				if (buffer.length < count) throw RangeError(`The buffer's size should be equal to or larger than the request count of bytes: ${count}`);
 				let transferProgress = 0, batch = new Batch(options.concurrency);
@@ -46233,7 +46293,8 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			constructor(errors) {
 				if (!Array.isArray(errors)) throw TypeError(`Expected input to be an Array, got ${typeof errors}`);
 				let message = "";
-				for (let i = 0; i < errors.length; i++) message += `    ${errors[i].stack}\n`;
+				for (let i = 0; i < errors.length; i++) message += `    ${errors[i].stack}
+`;
 				super(message), this.name = "AggregateError", this.errors = errors;
 			}
 		},
@@ -47115,7 +47176,7 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		return base;
 	})(require_process$1(), "__esModule", ["default", "process"], (candidate) => "nextTick" in candidate);
 })), require_utils = __commonJSMin(((exports, module) => {
-	let { SymbolAsyncIterator, SymbolIterator, SymbolFor } = require_primordials(), kIsDestroyed = SymbolFor("nodejs.stream.destroyed"), kIsErrored = SymbolFor("nodejs.stream.errored"), kIsReadable = SymbolFor("nodejs.stream.readable"), kIsWritable = SymbolFor("nodejs.stream.writable"), kIsDisturbed = SymbolFor("nodejs.stream.disturbed"), kIsClosedPromise = SymbolFor("nodejs.webstream.isClosedPromise"), kControllerErrorFunction = SymbolFor("nodejs.webstream.controllerErrorFunction");
+	let { SymbolAsyncIterator, SymbolIterator, SymbolFor } = require_primordials(), kIsDestroyed = SymbolFor("nodejs.stream.destroyed"), kIsErrored = SymbolFor("nodejs.stream.errored"), kIsReadable = SymbolFor("nodejs.stream.readable"), kIsWritable = SymbolFor("nodejs.stream.writable"), kIsDisturbed = SymbolFor("nodejs.stream.disturbed");
 	function isReadableNodeStream(obj, strict = !1) {
 		return !(!obj || typeof obj.pipe != "function" || typeof obj.on != "function" || strict && (typeof obj.pause != "function" || typeof obj.resume != "function") || obj._writableState && obj._readableState?.readable === !1 || obj._writableState && !obj._readableState);
 	}
@@ -47221,8 +47282,8 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		kIsErrored,
 		isReadable,
 		kIsReadable,
-		kIsClosedPromise,
-		kControllerErrorFunction,
+		kIsClosedPromise: SymbolFor("nodejs.webstream.isClosedPromise"),
+		kControllerErrorFunction: SymbolFor("nodejs.webstream.controllerErrorFunction"),
 		kIsWritable,
 		isClosed,
 		isDuplexNodeStream,
@@ -47854,8 +47915,8 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		closed: makeBitMapDescriptor(16384),
 		closeEmitted: makeBitMapDescriptor(32768),
 		multiAwaitDrain: makeBitMapDescriptor(kMultiAwaitDrain),
-		readingMore: makeBitMapDescriptor(131072),
-		dataEmitted: makeBitMapDescriptor(262144)
+		readingMore: makeBitMapDescriptor(1 << 17),
+		dataEmitted: makeBitMapDescriptor(1 << 18)
 	});
 	function ReadableState(options, stream, isDuplex) {
 		typeof isDuplex != "boolean" && (isDuplex = stream instanceof require_duplex()), this.state = 6192, options && options.objectMode && (this.state |= 1), isDuplex && options && options.readableObjectMode && (this.state |= 1), this.highWaterMark = options ? getHighWaterMark(this, options, "readableHighWaterMark", isDuplex) : getDefaultHighWaterMark(!1), this.buffer = new BufferList(), this.length = 0, this.pipes = [], this.flowing = null, this[kPaused] = null, options && options.emitClose === !1 && (this.state &= -2049), options && options.autoDestroy === !1 && (this.state &= -4097), this.errored = null, this.defaultEncoding = options && options.defaultEncoding || "utf8", this.awaitDrainWriters = null, this.decoder = null, this.encoding = null, options && options.encoding && (this.decoder = new StringDecoder(options.encoding), this.encoding = options.encoding);
@@ -53237,10 +53298,6 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 		this._pending++, destpath === !1 ? destpath = "" : typeof destpath != "string" && (destpath = dirpath);
 		var dataFunction = !1;
 		typeof data == "function" ? (dataFunction = data, data = {}) : typeof data != "object" && (data = {});
-		var globOptions = {
-			stat: !0,
-			dot: !0
-		};
 		function onGlobEnd() {
 			this._pending--, this._maybeFinalize();
 		}
@@ -53262,7 +53319,10 @@ var __awaiter$9, init_blob_upload = __esmMin((() => {
 			}
 			ignoreMatch ? globber.resume() : this._append(match.absolute, entryData);
 		}
-		var globber = glob(dirpath, globOptions);
+		var globber = glob(dirpath, {
+			stat: !0,
+			dot: !0
+		});
 		return globber.on("error", onGlobError.bind(this)), globber.on("match", onGlobMatch.bind(this)), globber.on("end", onGlobEnd.bind(this)), this;
 	}, Archiver.prototype.file = function(filepath, data) {
 		return this._state.finalize || this._state.aborted ? (this.emit("error", new ArchiverError("QUEUECLOSED")), this) : typeof filepath != "string" || filepath.length === 0 ? (this.emit("error", new ArchiverError("FILEFILEPATHREQUIRED")), this) : (this._append(filepath, data), this);
@@ -61838,14 +61898,14 @@ var init_github = __esmMin((() => {
 		}), self.word8 = self.word8u = self.word8be, self.word8s = self.word8bs, self;
 	}
 })), require_matcher_stream = __commonJSMin(((exports, module) => {
-	var Transform = require("stream").Transform, util = require("util");
+	var Transform = require("stream").Transform;
 	function MatcherStream(patternDesc, matchFn) {
 		if (!(this instanceof MatcherStream)) return new MatcherStream();
 		Transform.call(this);
 		var p = typeof patternDesc == "object" ? patternDesc.pattern : patternDesc;
 		this.pattern = Buffer.isBuffer(p) ? p : Buffer.from(p), this.requiredLength = this.pattern.length, patternDesc.requiredExtraSize && (this.requiredLength += patternDesc.requiredExtraSize), this.data = new Buffer(""), this.bytesSoFar = 0, this.matchFn = matchFn;
 	}
-	util.inherits(MatcherStream, Transform), MatcherStream.prototype.checkDataChunk = function(ignoreMatchZero) {
+	require("util").inherits(MatcherStream, Transform), MatcherStream.prototype.checkDataChunk = function(ignoreMatchZero) {
 		if (this.data.length >= this.requiredLength) {
 			var matchIndex = this.data.indexOf(this.pattern, +!!ignoreMatchZero);
 			if (matchIndex >= 0 && matchIndex + this.requiredLength > this.data.length) {
@@ -61874,12 +61934,12 @@ var init_github = __esmMin((() => {
 		this.data.length > 0 && (this.push(this.data), this.data = null), cb();
 	}, module.exports = MatcherStream;
 })), require_entry = __commonJSMin(((exports, module) => {
-	var stream = require("stream"), inherits = require("util").inherits;
+	var stream = require("stream");
 	function Entry() {
 		if (!(this instanceof Entry)) return new Entry();
 		stream.PassThrough.call(this), this.path = null, this.type = null, this.isDirectory = !1;
 	}
-	inherits(Entry, stream.PassThrough), Entry.prototype.autodrain = function() {
+	(0, require("util").inherits)(Entry, stream.PassThrough), Entry.prototype.autodrain = function() {
 		return this.pipe(new stream.Transform({ transform: function(d, e, cb) {
 			cb();
 		} }));
@@ -62418,7 +62478,8 @@ function downloadArtifactInternal(artifactId, options) {
 			workflowJobRunBackendId,
 			idFilter: Int64Value.create({ value: artifactId.toString() })
 		}, { artifacts } = yield artifactClient.ListArtifacts(listReq);
-		if (artifacts.length === 0) throw new ArtifactNotFoundError(`No artifacts found for ID: ${artifactId}\nAre you trying to download from a different run? Try specifying a github-token with \`actions:read\` scope.`);
+		if (artifacts.length === 0) throw new ArtifactNotFoundError(`No artifacts found for ID: ${artifactId}
+Are you trying to download from a different run? Try specifying a github-token with \`actions:read\` scope.`);
 		artifacts.length > 1 && warning("Multiple artifacts found, defaulting to first.");
 		let signedReq = {
 			workflowRunBackendId: artifacts[0].workflowRunBackendId,
