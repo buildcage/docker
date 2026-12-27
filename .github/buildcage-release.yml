@@ -1,6 +1,8 @@
 # The release build's allowlist, read by the Buildcage builder and report in docker-publish.yml.
 allowed-url-rules: |
-  # apk package index and packages (haproxy, curl, ...)
+  # apk package index and packages (haproxy, curl, ...): cdn from Alpine 3.25 on,
+  # dl-cdn for the bases still on 3.24
+  GET https://cdn.alpinelinux.org/**
   GET https://dl-cdn.alpinelinux.org/alpine/**
 
   # CNI plugins and CoreDNS release binaries (github 302-redirects here)
