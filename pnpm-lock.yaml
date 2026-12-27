@@ -2492,8 +2492,8 @@ packages:
       vite-plus:
         optional: true
 
-  p-map@7.1.1:
-    resolution: {integrity: sha512-6Lh3jQPLthYujSrlw6ccWXBGZTkoTCz27Hd92g79LH/kjAbgoEu0t442cCCNbegPSJsA0lwDX8z0bcKtkpA32g==}
+  p-map@7.1.2:
+    resolution: {integrity: sha512-pwkZBFsy3HUZPeQjWLqYeSxW7tZS+3sCitdRIaEgnib19IJOsZIlNfsKr7yHr9pYpJQTbTkzboRLvngjgjv7ag==}
     engines: {node: '>=18'}
 
   package-json-from-dist@1.0.1:
@@ -4183,7 +4183,7 @@ snapshots:
       minipass-collect: 2.0.1
       minipass-flush: 1.0.7
       minipass-pipeline: 1.2.4
-      p-map: 7.1.1
+      p-map: 7.1.2
       ssri: 14.0.0
 
   call-bind-apply-helpers@1.0.2:
@@ -5131,7 +5131,7 @@ snapshots:
       '@oxlint/binding-win32-x64-msvc': 1.96.0
       vite-plus: 1.9.0(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(typescript@7.0.2)(yaml@2.9.1)
 
-  p-map@7.1.1: {}
+  p-map@7.1.2: {}
 
   package-json-from-dist@1.0.1: {}
 
