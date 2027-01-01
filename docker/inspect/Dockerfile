@@ -15,10 +15,10 @@ ARG COREDNS_SHA256_ARM64=73a5bf107c9791d57741ccd59ad138ab00bcd5bb3f62e2e28c999f5
 # The BuildKit base is a release behind and carries HAProxy 3.2, whose resolver
 # defaults are not the ones the generated config is written against.
 # renovate: datasource=docker depName=alpine
-ARG HAPROXY_ALPINE_BRANCH=3.24
+ARG HAPROXY_ALPINE_BRANCH=3.25
 ARG HAPROXY_BRANCH=3.4
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS deps
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS deps
 ARG CNI_VERSION
 ARG CNI_SHA256_AMD64
 ARG CNI_SHA256_ARM64
