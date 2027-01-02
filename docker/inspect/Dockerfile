@@ -61,14 +61,14 @@ RUN CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" collect-go-licenses.
 FROM --platform=$BUILDPLATFORM ghcr.io/pnpm/pnpm:11@sha256:e26f380828856f205feaaf42abd157df9ce41bc8e17b662eeaa3379a9638dee0 AS scripts-build
 WORKDIR /build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --ignore-scripts
+# No cache mount on /pnpm/store: node_modules/.bin/node links into it, so the
+# store has to stay in the layer for the build below.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY rolldown.scripts.config.js ./
 COPY src/core/ ./src/core/
 COPY src/report/ ./src/report/
 COPY docker/inspect/scripts/ ./docker/inspect/scripts/
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm run build:scripts
+RUN pnpm run build:scripts
 
 # Final image
 FROM moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
