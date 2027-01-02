@@ -52,7 +52,7 @@ libunistring | GPL-2.0-or-later OR LGPL-3.0-or-later | GPL-2.0.txt
 libuuid | BSD-3-Clause | alpine/util-linux.txt
 libxtables | GPL-2.0-or-later | GPL-2.0.txt
 libxxhash | BSD-2-Clause | alpine/xxhash.txt
-lua5.4-libs | MIT | alpine/lua5.4.txt
+lua5.5-libs | MIT | alpine/lua5.5.txt
 lz4-libs | BSD-2-Clause AND GPL-2.0-or-later | alpine/lz4.txt GPL-2.0.txt
 musl | MIT | alpine/musl.txt
 musl-utils | MIT AND BSD-2-Clause AND GPL-2.0-or-later | alpine/musl.txt alpine/musl-utils.txt GPL-2.0.txt
