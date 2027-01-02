@@ -34,7 +34,6 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/expect": "5.1.2",
     "fast-check": "^4.9.0",
-    "generate-license-file": "^4.2.5",
     "rolldown": "^1.2.0",
     "typescript": "^7.0.2",
     "vite-plus": "1.11.1"

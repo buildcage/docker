@@ -35,6 +35,10 @@ export default defineConfig(
     input,
     external: [/^node:/],
     platform: "node",
+    // supports-color is an optional dependency of debug and is not installed.
+    // Without this, the bundle would look for it at run time, in node_modules
+    // directories outside the action too.
+    resolve: { alias: { "supports-color": false } },
     treeshake: {
       moduleSideEffects: [{ test: /\/(@actions\/http-client|undici)\//, sideEffects: false }],
     },
