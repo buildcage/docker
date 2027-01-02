@@ -35,6 +35,10 @@ export default defineConfig(
     input,
     external: [/^node:/],
     platform: "node",
+    // debug requires supports-color when installed, to pick its log colors. Left
+    // unresolved, it stays a require() that searches node_modules directories at
+    // run time, up to ones outside the action.
+    resolve: { alias: { "supports-color": false } },
     treeshake: {
       moduleSideEffects: [{ test: /\/(@actions\/http-client|undici)\//, sideEffects: false }],
     },

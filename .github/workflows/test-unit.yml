@@ -45,7 +45,6 @@ jobs:
               - 'tsconfig.json'
               - 'tsconfig.qjs.json'
               - 'vite.config.ts'
-              - '.glf.jsonc'
               - '.dockerignore'
               - '.github/actions/**'
               - '.github/workflows/test-unit.yml'
