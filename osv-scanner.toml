@@ -21,16 +21,22 @@ reason = "The bundled copy is never called; glob@13 is dev-only."
 id = "GHSA-c859-jr93-m5j4"
 reason = "Nothing calls minimatch.escape(); TUF uses minimatch() only."
 
-# glob: ignore patterns skip the brace expansion limit, and an absolute ignore
-# pattern is bypassed under a root containing braces. The bundled copy comes
-# with archiver and is never called; glob@13 is dev-only.
+# glob: ignore patterns skip the brace expansion limit. glob@13 is dev-only.
 [[IgnoredVulns]]
 id = "GHSA-qxr8-q827-836c"
 reason = "glob@13 is dev-only."
 
+# glob: includeChildMatches: false and a custom ignore object can let excluded
+# paths through. Fixed only in glob 15, which archiver-utils,
+# generate-license-file and npm's packages do not accept yet. The bundled copy
+# comes with archiver and is never called; the rest is dev-only.
 [[IgnoredVulns]]
-id = "GHSA-c6wh-w8c3-cv3g"
-reason = "The bundled copy is never called; glob@13 is dev-only."
+id = "GHSA-ph72-6qx5-m2gq"
+reason = "The bundled copy is never called; the rest is dev-only."
+
+[[IgnoredVulns]]
+id = "GHSA-w4g8-mp59-hhc3"
+reason = "The bundled copy is never called; the rest is dev-only."
 
 # tar: every advisory below is fixed only in tar 8, which pacote and node-gyp
 # do not accept yet. Both come in through generate-license-file, a
@@ -38,6 +44,10 @@ reason = "The bundled copy is never called; glob@13 is dev-only."
 # write THIRD_PARTY_LICENSES_NPM. No bundle contains tar.
 [[IgnoredVulns]]
 id = "GHSA-25mm-r35j-6hgm"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
+id = "GHSA-2h56-6pjq-xv8m"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
@@ -53,7 +63,15 @@ id = "GHSA-4pf9-5fpx-xmr6"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
+id = "GHSA-5mp5-f8vr-fwgg"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
 id = "GHSA-5qxq-cgm8-6j7r"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
+id = "GHSA-5vw7-xqq4-x9hg"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
@@ -69,6 +87,14 @@ id = "GHSA-7c32-79xj-j3jp"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
+id = "GHSA-8282-h5g3-523j"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
+id = "GHSA-844h-fxvq-x544"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
 id = "GHSA-9239-v992-p74f"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
@@ -81,11 +107,23 @@ id = "GHSA-9hmx-4f52-v64x"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
+id = "GHSA-9pfw-68pj-348w"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
 id = "GHSA-ffhw-4r4q-5cwv"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
+id = "GHSA-fv35-hr65-fh5c"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
 id = "GHSA-gvrf-jx37-rjv5"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
+id = "GHSA-hjrx-998g-jwmr"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
@@ -105,7 +143,19 @@ id = "GHSA-mpg7-vg3p-wc3m"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
+id = "GHSA-p4w4-63wp-74wq"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
 id = "GHSA-p96f-8xj2-g85p"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
+id = "GHSA-q375-c72j-q2hj"
+reason = "Dev-only, through generate-license-file; fixed only in tar 8."
+
+[[IgnoredVulns]]
+id = "GHSA-qm2x-gh7j-rqqf"
 reason = "Dev-only, through generate-license-file; fixed only in tar 8."
 
 [[IgnoredVulns]]
