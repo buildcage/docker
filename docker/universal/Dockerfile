@@ -46,14 +46,14 @@ RUN apk add --no-cache curl libcap-utils && \
 FROM --platform=$BUILDPLATFORM ghcr.io/pnpm/pnpm:11@sha256:e26f380828856f205feaaf42abd157df9ce41bc8e17b662eeaa3379a9638dee0 AS scripts-build
 WORKDIR /build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --ignore-scripts
+# No cache mount on /pnpm/store: node_modules/.bin/node links into it, so the
+# store has to stay in the layer for the build below.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY rolldown.scripts.config.js ./
 COPY src/core/ ./src/core/
 COPY src/report/ ./src/report/
 COPY docker/universal/scripts/ ./docker/universal/scripts/
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm run build:scripts
+RUN pnpm run build:scripts
 
 # The final image's qjs alone, for make test_unit_qjs, so the tests skip the
 # builds above. The final image does not build from it.
