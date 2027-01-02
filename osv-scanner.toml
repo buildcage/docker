@@ -1,6 +1,5 @@
-# glob and the minimatch 9 under it are bundled with archiver, which uses them
-# in directory() and glob(). Neither is ever called: the artifact upload adds
-# each file by name.
+# The glob and minimatch copies below are bundled with archiver but never run:
+# only archiver-utils' file.expand() uses them, and nothing calls it.
 
 # minimatch: DoS through brace-expanded patterns at optimizationLevel 2 or
 # higher, when an attacker supplies the pattern.

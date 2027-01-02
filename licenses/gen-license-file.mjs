@@ -1,9 +1,8 @@
-// Regenerates THIRD_PARTY_LICENSES_NPM: the license text of every production
-// dependency in the installed tree, grouped by identical text. Run as the last
-// step of `vp run build`; CI asserts the committed file still matches.
+// Writes THIRD_PARTY_LICENSES_NPM, the license texts the bundles have to ship
+// with. It covers every installed production dependency, and one without a
+// license fails the build so that none goes missing unnoticed.
 //
-// A package without a usable license fails the build, so none goes missing
-// from the file unnoticed.
+// Last step of `vp run build`; CI checks that the committed file is current.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
