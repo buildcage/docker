@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import { convertRule, parseAndValidateRules } from "./wildcard-rules.ts";
 
 describe("convertRule: properties", () => {
-  it("exact pattern round-trips: regex matches original and rejects subdomain prefix", () => {
+  it("exact pattern round-trips: regex matches original and rejects subdomain prefix", async () => {
     const simplePattern = fc
       .tuple(
         fc.stringMatching(/^[a-z][a-z0-9]{0,8}$/),
@@ -13,7 +13,7 @@ describe("convertRule: properties", () => {
       )
       .map(([label, tld, port]) => `${label}.${tld}:${port}`);
 
-    fc.assert(
+    await fc.assert(
       fc.property(simplePattern, (pattern) => {
         const regex = new RegExp(convertRule(pattern));
         expect(regex.test(pattern), "regex must match original pattern").toBe(true);
@@ -27,7 +27,7 @@ describe("convertRule: properties", () => {
 
   // No hostname carries one, so a rule that does could only ever match nothing.
   // The dot is left out: it is the label separator.
-  it("patterns with regex metacharacters in the domain always throw", () => {
+  it("patterns with regex metacharacters in the domain always throw", async () => {
     const metaChar = fc.constantFrom("+", "^", "$", "(", ")", "[", "]", "{", "}", "|", "\\");
     const patternWithMeta = fc
       .tuple(
@@ -38,7 +38,7 @@ describe("convertRule: properties", () => {
       )
       .map(([prefix, meta, suffix, port]) => `${prefix}${meta}${suffix}.com:${port}`);
 
-    fc.assert(
+    await fc.assert(
       fc.property(patternWithMeta, (pattern) => {
         expect(() => convertRule(pattern)).toThrow();
       }),
@@ -47,14 +47,14 @@ describe("convertRule: properties", () => {
 
   // Labels starting with '~' are excluded: they make the full pattern a raw-regex rule,
   // which bypasses wildcard validation.
-  it("label with * mixed with other characters always throws", () => {
+  it("label with * mixed with other characters always throws", async () => {
     const mixedWildcardLabel = fc
       .string({ minLength: 1, maxLength: 8 })
       .filter(
         (s) => s.includes("*") && s !== "*" && s !== "**" && !s.startsWith("~") && !s.includes("."),
       );
 
-    fc.assert(
+    await fc.assert(
       fc.property(mixedWildcardLabel, (label) => {
         expect(() => convertRule(`${label}.com:443`)).toThrow();
       }),
@@ -63,7 +63,7 @@ describe("convertRule: properties", () => {
 });
 
 describe("parseAndValidateRules: whitespace", () => {
-  it("N valid rules joined by any whitespace always return an array of length N", () => {
+  it("N valid rules joined by any whitespace always return an array of length N", async () => {
     const validRule = fc
       .tuple(
         fc.stringMatching(/^[a-z][a-z0-9]{0,8}\.[a-z]{2,4}$/),
@@ -73,7 +73,7 @@ describe("parseAndValidateRules: whitespace", () => {
 
     const whitespace = fc.constantFrom(" ", "\t", "\n", "  ", " \t ");
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(validRule, { minLength: 0, maxLength: 5 }), whitespace, (rules, sep) => {
         const result = parseAndValidateRules(rules.join(sep));
         expect(result.length).toBe(rules.length);
@@ -83,7 +83,7 @@ describe("parseAndValidateRules: whitespace", () => {
 });
 
 describe("parseAndValidateRules: properties", () => {
-  it("returns the tokens as written, unconverted", () => {
+  it("returns the tokens as written, unconverted", async () => {
     const validRule = fc
       .tuple(
         fc.stringMatching(/^[a-z][a-z0-9]{0,8}\.[a-z]{2,4}$/),
@@ -91,7 +91,7 @@ describe("parseAndValidateRules: properties", () => {
       )
       .map(([domain, port]) => `${domain}:${port}`);
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(validRule, { minLength: 0, maxLength: 5 }), (rules) => {
         const input = rules.join(" ");
         expect(parseAndValidateRules(input)).toStrictEqual(rules);

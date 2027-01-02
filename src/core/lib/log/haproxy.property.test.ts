@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import { aggregate } from "./aggregate.ts";
@@ -19,7 +19,7 @@ describe("scanHaproxyLog: properties", () => {
     const bytes = fc.integer({ min: 0, max: 1_000_000 });
 
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         decision,
         isAudit,
         ruleType,
@@ -63,7 +63,7 @@ describe("scanHaproxyLog: properties", () => {
     const trailing = fc.stringMatching(/^\S{1,10}$/);
 
     await fc.assert(
-      fc.asyncProperty(reason, trailing, async (r, extra) => {
+      fc.property(reason, trailing, async (r, extra) => {
         const line = `buildcage 1787471970000 [ALLOWED] (HTTPS) "example.com:443" ${r} 0 ${extra}`;
         const { events } = await scanHaproxyLog([line], false);
         expect(events.length).toBe(0);
@@ -75,7 +75,7 @@ describe("scanHaproxyLog: properties", () => {
 describe("aggregate: properties", () => {
   // aggregate sorts by Number(port) as a tiebreaker. When port is non-numeric,
   // Number(port) is NaN; the sort must not throw.
-  it("non-numeric port values never cause aggregate to throw", () => {
+  it("non-numeric port values never cause aggregate to throw", async () => {
     const entryWithAlphaPort = fc.record({
       host: fc.constant("example.com"),
       port: fc.stringMatching(/^[a-z]{1,5}$/),
@@ -83,7 +83,7 @@ describe("aggregate: properties", () => {
       reason: fc.constant("-"),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(entryWithAlphaPort, { minLength: 1, maxLength: 5 }), (entries) => {
         expect(() => aggregate(entries)).not.toThrow();
       }),

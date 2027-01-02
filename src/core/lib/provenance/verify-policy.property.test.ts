@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import { VerifyImageError } from "./errors.ts";
@@ -12,8 +12,8 @@ const repo = fc.stringMatching(/^[A-Za-z0-9-]{1,20}\/[A-Za-z0-9-]{1,20}$/);
 const version = fc.stringMatching(RELEASE_VERSION).filter((v) => v.length < 60);
 
 describe("releaseTarget: properties", () => {
-  it("a 40-char hex SHA always pins its own commit, lowercased", () => {
-    fc.assert(
+  it("a 40-char hex SHA always pins its own commit, lowercased", async () => {
+    await fc.assert(
       fc.property(fc.stringMatching(/^[0-9a-fA-F]{40}$/), version, (actionRef, actionVersion) => {
         expect(releaseTarget({ actionRef, actionVersion })).toEqual({
           kind: "commit",
@@ -23,8 +23,8 @@ describe("releaseTarget: properties", () => {
     );
   });
 
-  it("a release ref either selects this version's tag or fails, never returns null", () => {
-    fc.assert(
+  it("a release ref either selects this version's tag or fails, never returns null", async () => {
+    await fc.assert(
       fc.property(fc.stringMatching(RELEASE_REF), version, (actionRef, actionVersion) => {
         try {
           expect(releaseTarget({ actionRef, actionVersion })?.kind).toBe("tag");
@@ -35,8 +35,8 @@ describe("releaseTarget: properties", () => {
     );
   });
 
-  it("a ref outside the release grammar always returns null", () => {
-    fc.assert(
+  it("a ref outside the release grammar always returns null", async () => {
+    await fc.assert(
       fc.property(
         fc
           .string({ maxLength: 30 })
@@ -51,8 +51,8 @@ describe("releaseTarget: properties", () => {
 });
 
 describe("buildVerifyOptions: properties", () => {
-  it("the SAN regex compiles and matches this version's tag in the canonical repository", () => {
-    fc.assert(
+  it("the SAN regex compiles and matches this version's tag in the canonical repository", async () => {
+    await fc.assert(
       fc.property(
         repo,
         fc.array(fc.boolean(), { minLength: 41, maxLength: 41 }),

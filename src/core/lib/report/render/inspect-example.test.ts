@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import { buildUrlRules } from "#core/lib/acl/url-rules.ts";
@@ -179,11 +179,11 @@ describe("pathPatternsFor", () => {
     expect(pathPatternsFor(["/", "//b"]).join()).toBe("/,//**");
   });
 
-  it("covers every path it was built from, empty segments included", () => {
+  it("covers every path it was built from, empty segments included", async () => {
     // Few segments, so generated paths share prefixes often.
     const segment = fc.constantFrom("", "a", "b");
     const path = fc.array(segment, { maxLength: 4 }).map((s) => `/${s.join("/")}`);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(path, { minLength: 2, maxLength: 4 }), (paths) => {
         const urls = paths.map((p) => `https://a.example.com${p}`);
         const lines = buildUrlRuleLines(urls.map((url) => req("GET", url)));
