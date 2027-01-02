@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import { fitStepSummary, STEP_SUMMARY_LIMIT_BYTES, type SummaryBlock } from "./fit-step-summary.ts";
@@ -100,8 +100,8 @@ const block: fc.Arbitrary<SummaryBlock> = fc.record({
 });
 
 describe("fitStepSummary: equivalence with the reference implementation", () => {
-  it("matches the oracle byte for byte, cutting at line boundaries", () => {
-    fc.assert(
+  it("matches the oracle byte for byte, cutting at line boundaries", async () => {
+    await fc.assert(
       fc.property(
         fc.array(block, { minLength: 1, maxLength: 5 }),
         // Small limits so the cutting path runs, not the fast path.
@@ -116,8 +116,8 @@ describe("fitStepSummary: equivalence with the reference implementation", () => 
     );
   });
 
-  it("matches the oracle on the default 1 MiB limit", () => {
-    fc.assert(
+  it("matches the oracle on the default 1 MiB limit", async () => {
+    await fc.assert(
       fc.property(fc.array(block, { minLength: 1, maxLength: 5 }), (blocks) => {
         expect(fitStepSummary(blocks)).toBe(referenceFit(blocks));
       }),

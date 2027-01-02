@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import { CREDENTIAL_PARAMS, redactCredentialQuery } from "./credential-query.ts";
@@ -116,17 +116,18 @@ describe("redactCredentialQuery", () => {
     expect(performance.now() - started).toBeLessThan(500);
   });
 
-  it("never prints the value of a listed name, however it is cased, joined or indexed", () => {
+  it("never prints the value of a listed name, however it is cased, joined or indexed", async () => {
     const spelled = fc
       .tuple(
         fc.constantFrom(...CREDENTIAL_PARAMS),
-        fc.infiniteStream(fc.tuple(fc.boolean(), fc.constantFrom("", "", "-", "_", "."))),
+        fc.iterator(fc.tuple(fc.boolean(), fc.constantFrom("", "", "-", "_", ".")), {
+          minLength: Number.POSITIVE_INFINITY,
+        }),
         fc.constantFrom("", "[]", "[0]", "[a][b]"),
       )
       .map(([name, choices, index]) => {
-        const picks = choices[Symbol.iterator]();
         const chars = name.split("").map((c) => {
-          const [upper, joiner] = picks.next().value as [boolean, string];
+          const [upper, joiner] = choices.next().value as [boolean, string];
           return (upper ? c.toUpperCase() : c) + joiner;
         });
         return chars.join("") + index;
@@ -134,7 +135,7 @@ describe("redactCredentialQuery", () => {
     const value = fc.stringMatching(/^[A-Za-z0-9%~+]{8,16}$/);
     const separator = fc.constantFrom("?", "?page=2&", "?page=2;");
 
-    fc.assert(
+    await fc.assert(
       fc.property(spelled, value, separator, (name, secret, before) => {
         const redacted = redactCredentialQuery(
           `https://example.com/p${before}${name}=${secret}&x=1`,
