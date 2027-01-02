@@ -56114,7 +56114,7 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 		let C = function() {};
 		return C.prototype = Object.create(null), C;
 	})();
-})), intRegex, noiseValue, originalStringify, originalParse, customFormat, bigIntsStringify, noiseStringify, isUnstringifiable, isRawJSON, decodeMarkedString, applyUserReviver, stringifyIteratively, createStringifyReplacer, JSONStringify, featureCache, isContextSourceSupported, convertMarkedBigIntsReviver, JSONParseV2, MAX_INT, MAX_DIGITS, stringsOrLargeNumbers, noiseValueWithQuotes, applyReviverIteratively, serializeBigInts, JSONParse, init_json_with_bigint = __esmMin((() => {
+})), intRegex, noiseValue, originalStringify, originalParse, customFormat, bigIntsStringify, noiseStringify, isUnstringifiable, isRawJSON, decodeMarkedString, applyUserReviver, stringifyIteratively, createStringifyReplacer, JSONStringify, featureCache, isContextSourceSupported, convertMarkedBigIntsReviver, JSONParseV2, MAX_INT, MAX_DIGITS, stringsOrLargeNumbers, noiseValueWithQuotes, jsonWhitespace, isFollowedByColon, applyReviverIteratively, serializeBigInts, createGuardedReviver, JSONParse, init_json_with_bigint = __esmMin((() => {
 	intRegex = /^-?\d+$/, noiseValue = /^-?\d+n+$/, originalStringify = JSON.stringify, originalParse = JSON.parse, customFormat = /^-?\d+n$/, bigIntsStringify = /([\[:])?"(-?\d+)n"($|\s*[,\}\]])/g, noiseStringify = /([\[:])?("-?\d+n+)n("$|"\s*[,\}\]])/g, isUnstringifiable = (val) => val === void 0 || typeof val == "function" || typeof val == "symbol", isRawJSON = (val) => typeof JSON.isRawJSON == "function" && JSON.isRawJSON(val), decodeMarkedString = (value) => typeof value == "string" ? customFormat.test(value) ? BigInt(value.slice(0, -1)) : noiseValue.test(value) ? value.slice(0, -1) : value : value, applyUserReviver = (reviver, thisArg, key, value, context) => typeof reviver == "function" ? reviver.call(thisArg, key, value, context) : value, stringifyIteratively = (rootValue, replacer, spaceParam) => {
 		let space = "";
 		typeof spaceParam == "number" ? space = " ".repeat(Math.min(10, Math.max(0, Math.floor(spaceParam)))) : typeof spaceParam == "string" && (space = spaceParam.slice(0, 10));
@@ -56122,21 +56122,25 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 		if (isUnstringifiable(rootProcessed)) return;
 		let isRootPrimitive = typeof rootProcessed != "object" || !rootProcessed, isRootNativeRawJSON = isRawJSON(rootProcessed);
 		if (isRootPrimitive || isRootNativeRawJSON) return originalStringify(rootProcessed);
-		let chunks = [], level = 0, stack = [{
-			parent: { "": rootProcessed },
-			key: "",
-			val: rootProcessed,
-			isArray: Array.isArray(rootProcessed),
-			keys: Array.isArray(rootProcessed) ? null : Object.keys(rootProcessed),
-			index: 0,
-			first: !0
-		}], visited = new WeakSet([rootProcessed]);
+		let createStackNode = (parent, key, val) => {
+			let isArray = Array.isArray(val);
+			return {
+				parent,
+				key,
+				val,
+				isArray,
+				length: isArray ? val.length : 0,
+				keys: isArray ? null : Object.keys(val),
+				index: 0,
+				first: !0
+			};
+		}, chunks = [], level = 0, stack = [createStackNode({ "": rootProcessed }, "", rootProcessed)], visited = new WeakSet([rootProcessed]);
 		for (; stack.length > 0;) {
 			let node = stack[stack.length - 1];
 			node.index === 0 && (chunks.push(node.isArray ? "[" : "{"), level++);
 			let isDone = !1;
 			if (node.isArray) {
-				if (node.index < node.val.length) {
+				if (node.index < node.length) {
 					node.first || chunks.push(","), space && chunks.push("\n" + space.repeat(level));
 					let childRaw = node.val[node.index], childVal = prepareVal(node.val, String(node.index), childRaw);
 					if (isUnstringifiable(childVal)) chunks.push("null"), node.first = !1, node.index++;
@@ -56144,15 +56148,7 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 						let isComplexObject = typeof childVal == "object" && !!childVal, isNativeRaw = isRawJSON(childVal);
 						if (isComplexObject && !isNativeRaw) {
 							if (visited.has(childVal)) throw TypeError("Converting circular structure to JSON");
-							visited.add(childVal), stack.push({
-								parent: node.val,
-								key: String(node.index),
-								val: childVal,
-								isArray: Array.isArray(childVal),
-								keys: Array.isArray(childVal) ? null : Object.keys(childVal),
-								index: 0,
-								first: !0
-							}), node.first = !1, node.index++;
+							visited.add(childVal), stack.push(createStackNode(node.val, String(node.index), childVal)), node.first = !1, node.index++;
 						} else chunks.push(originalStringify(childVal)), node.first = !1, node.index++;
 					}
 				} else isDone = !0;
@@ -56166,15 +56162,7 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 					let isComplexObject = typeof childVal == "object" && !!childVal, isNativeRaw = isRawJSON(childVal);
 					if (isComplexObject && !isNativeRaw) {
 						if (visited.has(childVal)) throw TypeError("Converting circular structure to JSON");
-						visited.add(childVal), stack.push({
-							parent: node.val,
-							key: k,
-							val: childVal,
-							isArray: Array.isArray(childVal),
-							keys: Array.isArray(childVal) ? null : Object.keys(childVal),
-							index: 0,
-							first: !0
-						}), node.first = !1;
+						visited.add(childVal), stack.push(createStackNode(node.val, k, childVal)), node.first = !1;
 						break;
 					}
 					chunks.push(originalStringify(childVal)), node.first = !1;
@@ -56185,14 +56173,17 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 		}
 		return chunks.join("");
 	}, createStringifyReplacer = (replacer, mapBigInt, markNoise) => {
-		let isFunctionReplacer = typeof replacer == "function", propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null;
+		let isFunctionReplacer = typeof replacer == "function", propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null, isTopLevel = !0;
 		return function(key, val) {
-			let isTopLevel = key === "", isPlainHolderObject = typeof this == "object" && this !== null && !Array.isArray(this);
-			if (isTopLevel || propertyList === null || !isPlainHolderObject || propertyList.has(String(key))) return isFunctionReplacer && (val = replacer.call(this, key, val)), markNoise && typeof val == "string" && noiseValue.test(val) ? val + "n" : typeof val == "bigint" ? mapBigInt(val) : val;
+			let isPlainHolderObject = typeof this == "object" && this !== null && !Array.isArray(this), isFilteredKey = !isTopLevel && propertyList !== null && isPlainHolderObject && !propertyList.has(String(key));
+			if (isTopLevel = !1, !isFilteredKey) return isFunctionReplacer && (val = replacer.call(this, key, val)), markNoise && typeof val == "string" && noiseValue.test(val) ? val + "n" : typeof val == "bigint" ? mapBigInt(val) : val;
 		};
 	}, JSONStringify = (value, replacer, space) => {
 		try {
-			return "rawJSON" in JSON ? originalStringify(value, createStringifyReplacer(replacer, (val) => JSON.rawJSON(val.toString()), !1), space) : !value && typeof value != "bigint" ? originalStringify(value, replacer, space) : originalStringify(value, createStringifyReplacer(replacer, (val) => val.toString() + "n", !0), space).replace(bigIntsStringify, "$1$2$3").replace(noiseStringify, "$1$2$3");
+			if ("rawJSON" in JSON) return originalStringify(value, createStringifyReplacer(replacer, (val) => JSON.rawJSON(val.toString()), !1), space);
+			if (!value && typeof value != "bigint") return originalStringify(value, replacer, space);
+			let convertedToCustomJSON = originalStringify(value, createStringifyReplacer(replacer, (val) => val.toString() + "n", !0), space);
+			return convertedToCustomJSON === void 0 ? void 0 : convertedToCustomJSON.replace(bigIntsStringify, "$1$2$3").replace(noiseStringify, "$1$2$3");
 		} catch (error) {
 			if (error instanceof RangeError) {
 				let convertedJSON = stringifyIteratively(value, replacer, space);
@@ -56214,7 +56205,16 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 	}, JSONParseV2 = (text, reviver) => JSON.parse(text, function(key, value, context) {
 		let isBigNumber = typeof value == "number" && (value > 2 ** 53 - 1 || value < -(2 ** 53 - 1)), isIntSource = context !== void 0 && typeof context.source == "string" && intRegex.test(context.source);
 		return isBigNumber && isIntSource && (value = BigInt(context.source)), applyUserReviver(reviver, this, key, value, context);
-	}), MAX_INT = (2 ** 53 - 1).toString(), MAX_DIGITS = MAX_INT.length, stringsOrLargeNumbers = /"(?:[^"\\]|\\.)*"|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/g, noiseValueWithQuotes = /^"-?\d+n+"$/, applyReviverIteratively = (parsed, userReviver) => {
+	}), MAX_INT = (2 ** 53 - 1).toString(), MAX_DIGITS = MAX_INT.length, stringsOrLargeNumbers = /"(?:[^"\\]|\\.)*"|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/g, noiseValueWithQuotes = /^"-?\d+n+"$/, jsonWhitespace = new Set([
+		" ",
+		"	",
+		"\r",
+		"\n"
+	]), isFollowedByColon = (text, startIndex) => {
+		let index = startIndex;
+		for (; jsonWhitespace.has(text[index]);) index++;
+		return text[index] === ":";
+	}, applyReviverIteratively = (parsed, userReviver) => {
 		let rootHolder = { "": parsed }, stack = [{
 			parent: rootHolder,
 			key: "",
@@ -56224,7 +56224,12 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 			let node = stack[stack.length - 1];
 			if (node.visited) {
 				let { parent, key } = node, value = decodeMarkedString(parent[key]);
-				(value = applyUserReviver(userReviver, parent, key, value)) === void 0 ? delete parent[key] : parent[key] = value, stack.pop();
+				(value = applyUserReviver(userReviver, parent, key, value)) === void 0 ? Reflect.deleteProperty(parent, key) : Reflect.defineProperty(parent, key, {
+					value,
+					writable: !0,
+					enumerable: !0,
+					configurable: !0
+				}), stack.pop();
 			} else {
 				node.visited = !0;
 				let value = node.parent[node.key];
@@ -56239,21 +56244,33 @@ var SP, HTAB, SEMI, EQ, DQUOTE, BSLASH, COMMA, LOWER_CASE, OWS, SEMI_FLAG, COMMA
 			}
 		}
 		return rootHolder[""];
-	}, serializeBigInts = (text) => text.replace(stringsOrLargeNumbers, (match, digits, fractional, exponential) => {
+	}, serializeBigInts = (text) => text.replace(stringsOrLargeNumbers, (match, digits, fractional, exponential, offset) => {
 		let isString = match[0] === "\"";
-		if (isString && noiseValueWithQuotes.test(match)) return match.substring(0, match.length - 1) + "n\"";
+		if (isString && noiseValueWithQuotes.test(match)) {
+			let afterMatch = offset + match.length;
+			return isFollowedByColon(text, afterMatch) ? match : match.slice(0, -1) + "n\"";
+		}
 		let hasFractionalOrExponential = fractional || exponential, isLessThanMaxSafeInt = digits && (digits.length < MAX_DIGITS || digits.length === MAX_DIGITS && digits <= MAX_INT);
 		return isString || hasFractionalOrExponential || isLessThanMaxSafeInt ? match : "\"" + match + "n\"";
-	}), JSONParse = (text, reviver) => {
-		if (typeof text != "string" || !text) return originalParse(text, reviver);
+	}), createGuardedReviver = (reviver, onError) => typeof reviver == "function" ? function(...args) {
 		try {
-			if (isContextSourceSupported()) return JSONParseV2(text, reviver);
+			return Reflect.apply(reviver, this, args);
+		} catch (error) {
+			throw onError(), error;
+		}
+	} : reviver, JSONParse = (text, reviver) => {
+		if (typeof text != "string" || !text) return originalParse(text, reviver);
+		let reviverFailed = !1, guardedReviver = createGuardedReviver(reviver, () => {
+			reviverFailed = !0;
+		});
+		try {
+			if (isContextSourceSupported()) return JSONParseV2(text, guardedReviver);
 			let serializedData = serializeBigInts(text);
 			return originalParse(serializedData, function(key, value, context) {
-				return convertMarkedBigIntsReviver.call(this, key, value, context, reviver);
+				return convertMarkedBigIntsReviver.call(this, key, value, context, guardedReviver);
 			});
 		} catch (error) {
-			if (error instanceof RangeError) {
+			if (error instanceof RangeError && !reviverFailed) {
 				let serializedData = serializeBigInts(text), parsed = originalParse(serializedData);
 				return applyReviverIteratively(parsed, reviver);
 			}
@@ -58213,15 +58230,20 @@ var init_github = __esmMin((() => {
 	} : getDunderProto ? function(O) {
 		return getDunderProto(O);
 	} : null;
+})), require_async_function = __commonJSMin(((exports, module) => {
+	let cached = async function() {}.constructor;
+	module.exports = () => cached;
+})), require_generator_function = __commonJSMin(((exports, module) => {
+	let cached = function* () {}.constructor;
+	module.exports = () => cached;
+})), require_async_generator_function = __commonJSMin(((exports, module) => {
+	let cached = async function* () {}.constructor;
+	module.exports = () => cached;
 })), require_hasown = __commonJSMin(((exports, module) => {
 	var call = Function.prototype.call, $hasOwn = Object.prototype.hasOwnProperty;
 	module.exports = require_function_bind().call(call, $hasOwn);
 })), require_get_intrinsic = __commonJSMin(((exports, module) => {
-	var undefined, $Object = require_es_object_atoms(), $Error = require_es_errors(), $EvalError = require_eval(), $RangeError = require_range(), $ReferenceError = require_ref(), $SyntaxError = require_syntax(), $TypeError = require_type(), $URIError = require_uri(), abs = require_abs(), floor = require_floor$1(), max = require_max(), min = require_min(), pow = require_pow(), round = require_round(), sign = require_sign(), $Function = Function, getEvalledConstructor = function(expressionSyntax) {
-		try {
-			return $Function("\"use strict\"; return (" + expressionSyntax + ").constructor;")();
-		} catch {}
-	}, $gOPD = require_gopd(), $defineProperty = require_es_define_property(), throwTypeError = function() {
+	var undefined, $Object = require_es_object_atoms(), $Error = require_es_errors(), $EvalError = require_eval(), $RangeError = require_range(), $ReferenceError = require_ref(), $SyntaxError = require_syntax(), $TypeError = require_type(), $URIError = require_uri(), abs = require_abs(), floor = require_floor$1(), max = require_max(), min = require_min(), pow = require_pow(), round = require_round(), sign = require_sign(), $gOPD = require_gopd(), $defineProperty = require_es_define_property(), throwTypeError = function() {
 		throw new $TypeError();
 	}, ThrowTypeError = $gOPD ? function() {
 		try {
@@ -58262,7 +58284,7 @@ var init_github = __esmMin((() => {
 		"%Float32Array%": typeof Float32Array > "u" ? undefined : Float32Array,
 		"%Float64Array%": typeof Float64Array > "u" ? undefined : Float64Array,
 		"%FinalizationRegistry%": typeof FinalizationRegistry > "u" ? undefined : FinalizationRegistry,
-		"%Function%": $Function,
+		"%Function%": Function,
 		"%GeneratorFunction%": needsEval,
 		"%Int8Array%": typeof Int8Array > "u" ? undefined : Int8Array,
 		"%Int16Array%": typeof Int16Array > "u" ? undefined : Int16Array,
@@ -58321,11 +58343,11 @@ var init_github = __esmMin((() => {
 	} catch (e) {
 		INTRINSICS["%Error.prototype%"] = getProto(getProto(e));
 	}
-	var doEval = function doEval(name) {
+	var getAsyncFunction = require_async_function(), getGeneratorFunction = require_generator_function(), getAsyncGeneratorFunction = require_async_generator_function(), doEval = function doEval(name) {
 		var value;
-		if (name === "%AsyncFunction%") value = getEvalledConstructor("async function () {}");
-		else if (name === "%GeneratorFunction%") value = getEvalledConstructor("function* () {}");
-		else if (name === "%AsyncGeneratorFunction%") value = getEvalledConstructor("async function* () {}");
+		if (name === "%AsyncFunction%") value = getAsyncFunction() || void 0;
+		else if (name === "%GeneratorFunction%") value = getGeneratorFunction() || void 0;
+		else if (name === "%AsyncGeneratorFunction%") value = getAsyncGeneratorFunction() || void 0;
 		else if (name === "%AsyncGenerator%") {
 			var fn = doEval("%AsyncGeneratorFunction%");
 			fn && (value = fn.prototype);
@@ -60306,9 +60328,6 @@ var init_github = __esmMin((() => {
 })), require_function_prototype_name = __commonJSMin(((exports, module) => {
 	var callBind = require_call_bind(), implementation = require_implementation$2(), getPolyfill = require_polyfill$2(), shim = require_shim$1();
 	module.exports = callBind(implementation), module.exports.getPolyfill = getPolyfill, module.exports.implementation = implementation, module.exports.shim = shim;
-})), require_generator_function = __commonJSMin(((exports, module) => {
-	let cached = function* () {}.constructor;
-	module.exports = () => cached;
 })), require_is_generator_function = __commonJSMin(((exports, module) => {
 	var callBound = require_call_bound(), isFnRegex = require_safe_regex_test()(/^\s*(?:function)?\*/), hasToStringTag = require_shams()(), getProto = require_get_proto(), toStr = callBound("Object.prototype.toString"), fnToStr = callBound("Function.prototype.toString"), getGeneratorFunction = require_generator_function();
 	module.exports = function(fn) {
@@ -60319,9 +60338,6 @@ var init_github = __esmMin((() => {
 		var GeneratorFunction = getGeneratorFunction();
 		return GeneratorFunction && getProto(fn) === GeneratorFunction.prototype;
 	};
-})), require_async_function = __commonJSMin(((exports, module) => {
-	let cached = async function() {}.constructor;
-	module.exports = () => cached;
 })), require_is_async_function = __commonJSMin(((exports, module) => {
 	var callBound = require_call_bound(), safeRegexTest = require_safe_regex_test(), toStr = callBound("Object.prototype.toString"), fnToStr = callBound("Function.prototype.toString"), isFnRegex = safeRegexTest(/^\s*async(?:\s+function(?:\s+|\()|\s*\()/), hasToStringTag = require_shams()(), getProto = require_get_proto(), getAsyncFunc = require_async_function();
 	module.exports = function(fn) {
@@ -61340,7 +61356,18 @@ var init_github = __esmMin((() => {
 		CENTRAL_DIRECTORY_END_COMMENT: 13,
 		TRAILING_JUNK: 14,
 		ERROR: 99
-	}, FOUR_GIGS = 4294967296;
+	}, SIG_LOCAL_FILE_HEADER = 67324752, SIG_CDIR_RECORD = 33639248, SIG_CDIR64_RECORD_END = 0x6064b50, SIG_CDIR64_LOCATOR_END = 0x7064b50, SIG_CDIR_RECORD_END = 0x6054b50;
+	function isRecordAt(data, offset) {
+		for (var end = offset + 28; offset < end && data.readUInt16LE(offset) !== 19280; offset++);
+		switch (data.readUInt32LE(offset)) {
+			case SIG_LOCAL_FILE_HEADER:
+			case SIG_CDIR_RECORD:
+			case SIG_CDIR64_RECORD_END:
+			case SIG_CDIR64_LOCATOR_END:
+			case SIG_CDIR_RECORD_END: return !0;
+			default: return !1;
+		}
+	}
 	function UnzipStream(options) {
 		if (!(this instanceof UnzipStream)) return new UnzipStream(options);
 		stream.Transform.call(this), this.options = options || {}, this.data = new Buffer(""), this.state = states.STREAM_START, this.skippedBytes = 0, this.parsedEntity = null, this.outStreamInfo = {};
@@ -61393,19 +61420,19 @@ var init_github = __esmMin((() => {
 			case states.START:
 				var signature = chunk.readUInt32LE(0);
 				switch (signature) {
-					case 67324752:
+					case SIG_LOCAL_FILE_HEADER:
 						this.state = states.LOCAL_FILE_HEADER;
 						break;
-					case 33639248:
+					case SIG_CDIR_RECORD:
 						this.state = states.CENTRAL_DIRECTORY_FILE_HEADER;
 						break;
-					case 0x6064b50:
+					case SIG_CDIR64_RECORD_END:
 						this.state = states.CDIR64_END;
 						break;
-					case 0x7064b50:
+					case SIG_CDIR64_LOCATOR_END:
 						this.state = states.CDIR64_LOCATOR;
 						break;
-					case 0x6054b50:
+					case SIG_CDIR_RECORD_END:
 						this.state = states.CENTRAL_DIRECTORY_END;
 						break;
 					default:
@@ -61483,15 +61510,10 @@ var init_github = __esmMin((() => {
 			pattern.writeUInt32LE(0x8074b50, 0);
 			var zip64Mode = vars.extra.zip64Mode, matcherStream = new MatcherStream({
 				pattern,
-				requiredExtraSize: zip64Mode ? 20 : 12
+				requiredExtraSize: 52
 			}, function(matchedChunk, sizeSoFar) {
-				var vars = self._readDataDescriptor(matchedChunk, zip64Mode), compressedSizeMatches = vars.compressedSize === sizeSoFar;
-				if (!zip64Mode && !compressedSizeMatches && sizeSoFar >= FOUR_GIGS) for (var overflown = sizeSoFar - FOUR_GIGS; overflown >= 0 && !(compressedSizeMatches = vars.compressedSize === overflown);) overflown -= FOUR_GIGS;
-				if (compressedSizeMatches) {
-					self.state = states.FILE_DATA_END;
-					var sliceOffset = zip64Mode ? 24 : 16;
-					return self.data = self.data.length > 0 ? Buffer.concat([matchedChunk.slice(sliceOffset), self.data]) : matchedChunk.slice(sliceOffset), !0;
-				}
+				var descriptorSize = self._matchDataDescriptor(matchedChunk, sizeSoFar, zip64Mode);
+				if (descriptorSize) return self.state = states.FILE_DATA_END, self.data = self.data.length > 0 ? Buffer.concat([matchedChunk.slice(descriptorSize), self.data]) : matchedChunk.slice(descriptorSize), !0;
 			});
 			this.outStreamInfo.stream = matcherStream;
 		}
@@ -61598,6 +61620,8 @@ var init_github = __esmMin((() => {
 			}), index += vars.extraSize;
 		}
 		return result;
+	}, UnzipStream.prototype._matchDataDescriptor = function(data, sizeSoFar, zip64Mode) {
+		return this._readDataDescriptor(data, !0).compressedSize === sizeSoFar && isRecordAt(data, 24) ? 24 : zip64Mode ? 0 : this._readDataDescriptor(data, !1).compressedSize === sizeSoFar % 4294967296 && isRecordAt(data, 16) ? 16 : 0;
 	}, UnzipStream.prototype._readDataDescriptor = function(data, zip64Mode) {
 		if (zip64Mode) {
 			var vars = binary.parse(data).word32lu("dataDescriptorSignature").word32lu("crc32").word64lu("compressedSize").word64lu("uncompressedSize").vars;
