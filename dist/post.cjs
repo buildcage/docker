@@ -178,7 +178,7 @@ function errorMessage(e) {
 function escapeData(message) {
 	return message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 }
-function createAnnotation(enabled) {
+const annotate = function(enabled) {
 	return enabled ? {
 		notice(message) {
 			console.log(`::notice::${escapeData(message)}`);
@@ -194,14 +194,7 @@ function createAnnotation(enabled) {
 		warning() {},
 		error() {}
 	};
-}
-const annotate = createAnnotation(!0);
-// src/core/lib/actions/fatal.ts
-function exitOnFatalError(context) {
-	return (err) => {
-		err instanceof ActionError ? annotate.error(err.message) : annotate.error(`Unexpected error in ${context}: ${errorMessage(err)}`), process.exit(1);
-	};
-}
+}(!0);
 // src/core/lib/actions/input-names.ts
 function inputEnvName(name) {
 	return `INPUT_${name.replace(/ /g, "_").toUpperCase()}`;
@@ -228,7 +221,6 @@ var InvalidInputError = class extends ActionError {
 		super(message, code);
 	}
 };
-// src/report/report-source.ts
 const BUILDER_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/;
 function resolveBuilderName(value) {
 	if (value === "") return "buildcage";
@@ -314,8 +306,7 @@ function planPostCleanup(composeFile, projectNameOverride, env, { savedBuilderNa
 		}
 	};
 }
-// src/post.ts
-async function main() {
+process.argv[1] && (0, node_fs.realpathSync)(process.argv[1]) === (0, node_url.fileURLToPath)(require("url").pathToFileURL(__filename).href) && async function() {
 	normalizeInputNames(process.env, INPUT_NAMES, CONFIG_FILE_INPUTS.lists);
 	let localOverride = await readLocalImageOverride(process.env, () => {}), plan = planPostCleanup(COMPOSE_FILE, void 0, process.env, {
 		savedBuilderName: getState("builder_name"),
@@ -325,5 +316,8 @@ async function main() {
 		stdio: "inherit",
 		env: plan.env
 	}) : info("No builder to remove: the setup step stopped before it named one.");
-}
-process.argv[1] && (0, node_fs.realpathSync)(process.argv[1]) === (0, node_url.fileURLToPath)(require("url").pathToFileURL(__filename).href) && main().catch(exitOnFatalError("post"));
+}().catch(function(context) {
+	return (err) => {
+		err instanceof ActionError ? annotate.error(err.message) : annotate.error(`Unexpected error in ${context}: ${errorMessage(err)}`), process.exit(1);
+	};
+}("post"));

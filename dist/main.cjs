@@ -27,7 +27,7 @@ function errorMessage(e) {
 function escapeData$1(message) {
 	return message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 }
-function createAnnotation(enabled) {
+const annotate = function(enabled) {
 	return enabled ? {
 		notice(message) {
 			console.log(`::notice::${escapeData$1(message)}`);
@@ -43,14 +43,7 @@ function createAnnotation(enabled) {
 		warning() {},
 		error() {}
 	};
-}
-const annotate = createAnnotation(!0);
-// src/core/lib/actions/fatal.ts
-function exitOnFatalError(context) {
-	return (err) => {
-		err instanceof ActionError ? annotate.error(err.message) : annotate.error(`Unexpected error in ${context}: ${errorMessage(err)}`), process.exit(1);
-	};
-}
+}(!0);
 // node_modules/.pnpm/@actions+core@3.0.1/node_modules/@actions/core/lib/utils.js
 function toCommandValue(input) {
 	return input == null ? "" : typeof input == "string" || input instanceof String ? input : JSON.stringify(input);
@@ -244,10 +237,6 @@ function getInput(name, options) {
 function setOutput(name, value) {
 	if (process.env.GITHUB_OUTPUT) return issueFileCommand("OUTPUT", prepareKeyValueMessage(name, value));
 	process.stdout.write(os.EOL), issueCommand("set-output", { name }, toCommandValue(value));
-}
-function saveState(name, value) {
-	if (process.env.GITHUB_STATE) return issueFileCommand("STATE", prepareKeyValueMessage(name, value));
-	issueCommand("save-state", { name }, toCommandValue(value));
 }
 // src/core/lib/line-comments.ts
 function stripLineComment(line) {
@@ -954,18 +943,17 @@ var require_identity = __commonJSMin(((exports) => {
 		}
 		resolve(doc, ctx) {
 			if (ctx?.maxAliasCount === 0) throw ReferenceError("Alias resolution is disabled");
-			let nodes;
+			let nodes, found;
 			ctx?.aliasResolveCache ? nodes = ctx.aliasResolveCache : (nodes = [], visit.visit(doc, { Node: (_key, node) => {
 				(identity.isAlias(node) || identity.hasAnchor(node)) && nodes.push(node);
 			} }), ctx && (ctx.aliasResolveCache = nodes));
-			let found;
 			for (let node of nodes) {
 				if (node === this) break;
 				node.anchor === this.source && (found = node);
 			}
 			if (found && ctx) {
 				let { anchors, doc, maxAliasCount } = ctx, data = anchors.get(found);
-				if (data ||= (toJS.toJS(found, null, ctx), anchors.get(found)), data?.res === void 0) throw ReferenceError("This should not happen: Alias anchor was not resolved?");
+				if ((data ||= (toJS.toJS(found, null, ctx), anchors.get(found)))?.res === void 0) throw ReferenceError("This should not happen: Alias anchor was not resolved?");
 				if (maxAliasCount >= 0 && (data.count += 1, data.aliasCount === 0 && (data.aliasCount = getAliasCount(doc, found, anchors)), data.count * data.aliasCount > maxAliasCount)) throw ReferenceError("Excessive alias count indicates a resource exhaustion attack");
 			}
 			return found;
@@ -1149,7 +1137,7 @@ var require_identity = __commonJSMin(((exports) => {
 		let folds = [], escapedFolds = {}, end = lineWidth - indent.length;
 		typeof indentAtStart == "number" && (indentAtStart > lineWidth - Math.max(2, minContentWidth) ? folds.push(0) : end = lineWidth - indentAtStart);
 		let split, prev, overflow = !1, i = -1, escStart = -1, escEnd = -1;
-		mode === FOLD_BLOCK && (i = consumeMoreIndentedLines(text, i, indent.length), i !== -1 && (end = i + endStep));
+		mode === FOLD_BLOCK && (i = consumeMoreIndentedLines(text, i, indent.length)) !== -1 && (end = i + endStep);
 		for (let ch; ch = text[i += 1];) {
 			if (mode === FOLD_QUOTED && ch === "\\") {
 				switch (escStart = i, text[i + 1]) {
@@ -1216,7 +1204,7 @@ ${indent}${text.slice(fold + 1, end)}`);
 		let json = JSON.stringify(value);
 		if (ctx.options.doubleQuotedAsJSON) return json;
 		let { implicitKey } = ctx, minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength, indent = ctx.indent || (containsDocumentMarker(value) ? "  " : ""), str = "", start = 0;
-		for (let i = 0, ch = json[i]; ch; ch = json[++i]) if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n" && (str += json.slice(start, i) + "\\ ", i += 1, start = i, ch = "\\"), ch === "\\") switch (json[i + 1]) {
+		for (let i = 0, ch = json[i]; ch; ch = json[++i]) if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n" && (str += json.slice(start, i) + "\\ ", start = i += 1, ch = "\\"), ch === "\\") switch (json[i + 1]) {
 			case "u":
 				{
 					str += json.slice(start, i);
@@ -1286,9 +1274,8 @@ ${indent}`) + "'";
 	function blockString({ comment, type, value }, ctx, onComment, onChompKeep) {
 		let { blockQuote, commentString, lineWidth } = ctx.options;
 		if (!blockQuote || /\n[\t ]+$/.test(value)) return quotedString(value, ctx);
-		let indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : ""), literal = blockQuote === "literal" ? !0 : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? !1 : type === Scalar.Scalar.BLOCK_LITERAL || !lineLengthOverLimit(value, lineWidth, indent.length);
+		let indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : ""), literal = blockQuote === "literal" ? !0 : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? !1 : type === Scalar.Scalar.BLOCK_LITERAL || !lineLengthOverLimit(value, lineWidth, indent.length), chomp, endStart;
 		if (!value) return literal ? "|\n" : ">\n";
-		let chomp, endStart;
 		for (endStart = value.length; endStart > 0; --endStart) {
 			let ch = value[endStart - 1];
 			if (ch !== "\n" && ch !== "	" && ch !== " ") break;
@@ -1349,7 +1336,7 @@ ${indent}`);
 		}, res = _stringify(type);
 		if (res === null) {
 			let { defaultKeyType, defaultStringType } = ctx.options, t = implicitKey && defaultKeyType || defaultStringType;
-			if (res = _stringify(t), res === null) throw Error(`Unsupported default string type ${t}`);
+			if ((res = _stringify(t)) === null) throw Error(`Unsupported default string type ${t}`);
 		}
 		return res;
 	};
@@ -1451,7 +1438,7 @@ ${ctx.indent}${str}` : str;
 			implicitKey: !explicitKey && (simpleKeys || !allNullValues),
 			indent: indent + indentStep
 		});
-		let keyCommentDone = !1, chompKeep = !1, str = stringify.stringify(key, ctx, () => keyCommentDone = !0, () => chompKeep = !0);
+		let keyCommentDone = !1, chompKeep = !1, str = stringify.stringify(key, ctx, () => keyCommentDone = !0, () => chompKeep = !0), vsb, vcb, valueComment;
 		if (!explicitKey && !ctx.inFlow && str.length > 1024) {
 			if (simpleKeys) throw Error("With simple keys, single line scalar must not span more than 1024 characters");
 			explicitKey = !0;
@@ -1460,9 +1447,7 @@ ${ctx.indent}${str}` : str;
 			if (allNullValues || value == null) return keyCommentDone && onComment && onComment(), str === "" ? "?" : explicitKey ? `? ${str}` : str;
 		} else if (allNullValues && !simpleKeys || value == null && explicitKey) return str = `? ${str}`, keyComment && !keyCommentDone ? str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment)) : chompKeep && onChompKeep && onChompKeep(), str;
 		keyCommentDone && (keyComment = null), explicitKey ? (keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment))), str = `? ${str}
-${indent}:`) : (str = `${str}:`, keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment))));
-		let vsb, vcb, valueComment;
-		identity.isNode(value) ? (vsb = !!value.spaceBefore, vcb = value.commentBefore, valueComment = value.comment) : (vsb = !1, vcb = null, valueComment = null, value && typeof value == "object" && (value = doc.createNode(value))), ctx.implicitKey = !1, !explicitKey && !keyComment && identity.isScalar(value) && (ctx.indentAtStart = str.length + 1), chompKeep = !1, !indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity.isSeq(value) && !value.flow && !value.tag && !value.anchor && (ctx.indent = ctx.indent.substring(2));
+${indent}:`) : (str = `${str}:`, keyComment && (str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment)))), identity.isNode(value) ? (vsb = !!value.spaceBefore, vcb = value.commentBefore, valueComment = value.comment) : (vsb = !1, valueComment = vcb = null, value && typeof value == "object" && (value = doc.createNode(value))), ctx.implicitKey = !1, !explicitKey && !keyComment && identity.isScalar(value) && (ctx.indentAtStart = str.length + 1), chompKeep = !1, !indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity.isSeq(value) && !value.flow && !value.tag && !value.anchor && (ctx.indent = ctx.indent.substring(2));
 		let valueCommentDone = !1, valueStr = stringify.stringify(value, ctx, () => valueCommentDone = !0, () => chompKeep = !0), ws = " ";
 		if (keyComment || vsb || vcb) {
 			if (ws = vsb ? "\n" : "", vcb) {
@@ -1589,7 +1574,7 @@ ${ctx.indent}`);
 		let { indent, options: { commentString } } = ctx, itemCtx = Object.assign({}, ctx, {
 			indent: itemIndent,
 			type: null
-		}), chompKeep = !1, lines = [];
+		}), chompKeep = !1, lines = [], str;
 		for (let i = 0; i < items.length; ++i) {
 			let item = items[i], comment = null;
 			if (identity.isNode(item)) !chompKeep && item.spaceBefore && lines.push(""), addCommentBefore(ctx, lines, item.commentBefore, chompKeep), item.comment && (comment = item.comment);
@@ -1601,7 +1586,6 @@ ${ctx.indent}`);
 			let str = stringify.stringify(item, itemCtx, () => comment = null, () => chompKeep = !0);
 			comment && (str += stringifyComment.lineComment(str, itemIndent, commentString(comment))), chompKeep && comment && (chompKeep = !1), lines.push(blockItemPrefix + str);
 		}
-		let str;
 		if (lines.length === 0) str = flowChars.start + flowChars.end;
 		else {
 			str = lines[0];
@@ -2029,7 +2013,7 @@ ${indent}${end}`;
 				for (let i = 0; i < buf.length; ++i) s += String.fromCharCode(buf[i]);
 				str = btoa(s);
 			} else throw Error("This environment does not support writing binary tags; either Buffer or btoa is required");
-			if (type ??= Scalar.Scalar.BLOCK_LITERAL, type !== Scalar.Scalar.QUOTE_DOUBLE) {
+			if ((type ??= Scalar.Scalar.BLOCK_LITERAL) !== Scalar.Scalar.QUOTE_DOUBLE) {
 				let lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth), n = Math.ceil(str.length / lineWidth), lines = Array(n);
 				for (let i = 0, o = 0; i < n; ++i, o += lineWidth) lines[i] = str.substr(o, lineWidth);
 				str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
@@ -2679,22 +2663,22 @@ ${pointer}
 				break;
 			}
 			case "newline":
-				atNewline ? comment ? comment += token.source : found && indicator === "seq-item-ind" || (spaceBefore = !0) : commentSep += token.source, atNewline = !0, hasNewline = !0, (anchor || tag) && (newlineAfterProp = token), hasSpace = !0;
+				atNewline ? comment ? comment += token.source : found && indicator === "seq-item-ind" || (spaceBefore = !0) : commentSep += token.source, hasNewline = atNewline = !0, (anchor || tag) && (newlineAfterProp = token), hasSpace = !0;
 				break;
 			case "anchor":
-				anchor && onError(token, "MULTIPLE_ANCHORS", "A node can have at most one anchor"), token.source.endsWith(":") && onError(token.offset + token.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", !0), anchor = token, start ??= token.offset, atNewline = !1, hasSpace = !1, reqSpace = !0;
+				anchor && onError(token, "MULTIPLE_ANCHORS", "A node can have at most one anchor"), token.source.endsWith(":") && onError(token.offset + token.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", !0), anchor = token, start ??= token.offset, hasSpace = atNewline = !1, reqSpace = !0;
 				break;
 			case "tag":
-				tag && onError(token, "MULTIPLE_TAGS", "A node can have at most one tag"), tag = token, start ??= token.offset, atNewline = !1, hasSpace = !1, reqSpace = !0;
+				tag && onError(token, "MULTIPLE_TAGS", "A node can have at most one tag"), tag = token, start ??= token.offset, hasSpace = atNewline = !1, reqSpace = !0;
 				break;
 			case indicator:
 				(anchor || tag) && onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`), found && onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow ?? "collection"}`), found = token, atNewline = indicator === "seq-item-ind" || indicator === "explicit-key-ind", hasSpace = !1;
 				break;
 			case "comma": if (flow) {
-				comma && onError(token, "UNEXPECTED_TOKEN", `Unexpected , in ${flow}`), comma = token, atNewline = !1, hasSpace = !1;
+				comma && onError(token, "UNEXPECTED_TOKEN", `Unexpected , in ${flow}`), comma = token, hasSpace = atNewline = !1;
 				break;
 			}
-			default: onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.type} token`), atNewline = !1, hasSpace = !1;
+			default: onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.type} token`), hasSpace = atNewline = !1;
 		}
 		let last = tokens[tokens.length - 1], end = last ? last.offset + last.source.length : offset;
 		return reqSpace && next && next.type !== "space" && next.type !== "newline" && next.type !== "comma" && (next.type !== "scalar" || next.source !== "") && onError(next.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space"), tab && (atNewline && tab.indent <= parentIndent || next?.type === "block-map" || next?.type === "block-seq") && onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation"), {
@@ -3146,9 +3130,8 @@ ${pointer}
 		return (source[source.length - 1] !== "'" || source.length === 1) && onError(source.length, "MISSING_CHAR", "Missing closing 'quote"), unfoldLines(source.slice(1, -1)).replace(/''/g, "'");
 	}
 	function unfoldLines(source) {
-		let line = /(.*?)\r?\n/sy, match = line.exec(source);
+		let line = /(.*?)\r?\n/sy, match = line.exec(source), trimEnd, trimBoth;
 		if (!match) return source;
-		let trimEnd, trimBoth;
 		try {
 			trimEnd = RegExp("(?<![ 	])[ 	]+$"), trimBoth = RegExp("^[ 	]+|(?<![ 	])[ 	]+$", "g");
 		} catch {
@@ -3288,9 +3271,8 @@ ${pointer}
 		return tag;
 	}
 	exports.composeScalar = function(ctx, token, tagToken, onError) {
-		let { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError), tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null, tag;
+		let { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError), tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null, tag, scalar;
 		tag = ctx.options.stringKeys && ctx.atKey ? ctx.schema[identity.SCALAR] : tagName ? findScalarTagByName(ctx.schema, value, tagName, tagToken, onError) : token.type === "scalar" ? findScalarTagByTest(ctx, value, token, onError) : ctx.schema[identity.SCALAR];
-		let scalar;
 		try {
 			let res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
 			scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
@@ -3993,7 +3975,7 @@ ${end.comment}` : end.comment;
 		*parseFlowCollection() {
 			let nl, sp, indent = -1;
 			do
-				nl = yield* this.pushNewline(), nl > 0 ? (sp = yield* this.pushSpaces(!1), this.indentValue = indent = sp) : sp = 0, sp += yield* this.pushSpaces(!0);
+				(nl = yield* this.pushNewline()) > 0 ? (sp = yield* this.pushSpaces(!1), this.indentValue = indent = sp) : sp = 0, sp += yield* this.pushSpaces(!0);
 			while (nl + sp > 0);
 			let line = this.getLine();
 			if (line === null) return this.setNext("flow");
@@ -5018,10 +5000,9 @@ function valueNodes(doc) {
 	return nodesOf(doc.contents);
 }
 function parseConfig(text, path, { known, stepOnly = [] }) {
-	let invalid = (reason) => new ConfigFileError(`Invalid config-file ${JSON.stringify(path)}: ${reason}`, "CONFIG_FILE_INVALID"), lineCounter = new import_dist$3.LineCounter(), doc = (0, import_dist$3.parseDocument)(text, { lineCounter });
+	let invalid = (reason) => new ConfigFileError(`Invalid config-file ${JSON.stringify(path)}: ${reason}`, "CONFIG_FILE_INVALID"), lineCounter = new import_dist$3.LineCounter(), doc = (0, import_dist$3.parseDocument)(text, { lineCounter }), js;
 	for (let warning of doc.warnings) process.emitWarning(warning);
 	if (doc.errors.length > 0) throw invalid(doc.errors[0].message);
-	let js;
 	try {
 		js = doc.toJS();
 	} catch (e) {
@@ -5054,41 +5035,6 @@ function parseConfig(text, path, { known, stepOnly = [] }) {
 		} else throw invalid(`${key} must be a string, as it would be in the workflow.`);
 	}
 	return values;
-}
-function applyConfigFile(env, inputs, baseDir) {
-	let { lists } = inputs, path = env[inputEnvName("config-file")]?.trim() ?? "";
-	if (!path) return;
-	refuseUntrustedEvent(env);
-	let full = resolveConfigPath(path, env, baseDir), text;
-	try {
-		text = (0, node_fs.readFileSync)(full, "utf8");
-	} catch (e) {
-		throw new ConfigFileError(`config-file ${JSON.stringify(path)} could not be read: ${errorMessage(e)}`, "CONFIG_FILE_PATH");
-	}
-	let values = parseConfig(text, path, inputs), ignored = [], origins = new Map();
-	for (let [name, { text: value, line }] of values) {
-		let envName = inputEnvName(name), inline = env[envName] ?? "";
-		if (lists.includes(name)) {
-			let joined = [inline, value].filter((v) => v.trim()).join("\n");
-			env[envName] = joined;
-			let before = joined.slice(0, joined.length - value.length);
-			value.trim() && origins.set(name, {
-				offset: before.split("\n").length - 1,
-				line
-			});
-		} else inline.trim() ? value.trim() && value.trim() !== inline.trim() && ignored.push(name) : (env[envName] = value, value.trim() && origins.set(name, {
-			offset: 0,
-			line
-		}));
-	}
-	return ignored.length ? {
-		path: full,
-		warning: `Ignored from config-file ${path}, set by the workflow: ${ignored.join(", ")}`,
-		origins
-	} : {
-		path: full,
-		origins
-	};
 }
 function capturedStderr(e) {
 	let err = e && typeof e == "object" ? e : {};
@@ -5139,26 +5085,6 @@ function resolveProxyMode(input) {
 	let trimmed = input?.trim() || "restrict";
 	if (!PROXY_MODES.includes(trimmed)) throw new InvalidInputError(`Invalid proxy-mode: ${JSON.stringify(input)}. Must be one of ${PROXY_MODES.join(", ")}.`, "INVALID_PROXY_MODE");
 	return trimmed;
-}
-// src/core/lib/actions/engine-rule-support.ts
-function checkUrlAndTlsRuleSupport({ proxyEngine, proxyMode, urlRules, tlsRules }, warn) {
-	if (proxyEngine === "inspect") return;
-	let unsupported = [];
-	if (urlRules.length > 0 && unsupported.push("allowed-url-rules"), tlsRules.length > 0 && unsupported.push("allowed-tls-rules"), unsupported.length === 0) return;
-	let list = unsupported.join(" and "), reason = `${list} ${unsupported.length > 1 ? "have" : "has"} no effect with proxy-engine: ${proxyEngine}, which only sees the host and port, never a method or a path.`;
-	if (proxyMode === "audit") warn(`${reason} They are ignored for this run. Switch to proxy-engine: inspect if you need to enforce a method or a path.`);
-	else throw new InvalidInputError(`${reason} In restrict mode that means ${list} would not actually be enforced, so the step would look protected but isn't. Switch to proxy-engine: inspect, or remove ${list} from your workflow.`, "INVALID_PROXY_ENGINE");
-}
-function checkKnownBlockedUrlRuleSupport({ proxyEngine, proxyMode, knownBlockedUrlRules }, warn) {
-	if (proxyEngine === "inspect" || knownBlockedUrlRules.length === 0) return;
-	let reason = `known-blocked-rules contains URL rules (a method and a URL) that need proxy-engine: inspect, which alone sees a method or a path; proxy-engine: ${proxyEngine} sees only the host and port, so these rules match no blocked connection and acknowledge nothing.`;
-	if (proxyMode === "audit") warn(`${reason} They are ignored for this run. Drop the method to acknowledge the whole host, or switch to proxy-engine: inspect.`);
-	else throw new InvalidInputError(`${reason} Drop the method to acknowledge the whole host, or switch to proxy-engine: inspect.`, "INVALID_PROXY_ENGINE");
-}
-// src/core/lib/actions/log.ts
-function logRules(label, rules) {
-	console.log(`${label} rules:${rules.length === 0 ? " (none)" : ""}`);
-	for (let r of rules) console.log(`  ${r}`);
 }
 function withLogGroup(title, fn) {
 	console.log(`::group::${title}`);
@@ -5547,7 +5473,7 @@ function inspectStage({ name, port, bindExtra, scheme, rules, backend }, ctx) {
 	let { mode, extension } = ctx, logFormat = `"buildcage %[date(0,ms)] ${scheme} %HM %ST %B ts=%ts reason=%[var(txn.reason)] tlserr=%[ssl_bc_err] dst=%[dst]:%[dst_port]${extension ? " wb=%[var(txn.would_block),regsub([^A-Za-z0-9._-],_,g)]" + (extension.logFields ? logFieldTokens(extension.logFields) : "") : ""}${clientTlsFields(scheme)} host=%[var(txn.host_log)] %[var(txn.pathq)]"`, l = [];
 	return l.push(`frontend ${name}`, `    bind 127.0.0.1:${port} accept-proxy${bindExtra}`, "    mode http", ...scheme === "http" ? PLAIN_REQUEST_TIMEOUTS : [], "    http-request set-var(txn.host_log) 'req.hdr(host),regsub(\"[\\s\\\"[:cntrl:]]\",_,g)'", "", "    # Decode before stripping `..`: `.` is unreserved, so `%2e%2e` is not", "    # a dot-dot segment until decoded, and stripping first would miss it.", "    http-request normalize-uri percent-decode-unreserved", "    http-request normalize-uri path-strip-dotdot", "", "    # pathq, not %HU: %HU is the target as sent (a path over HTTP/1.1, an", "    # absolute URI over HTTP/2), and pathq is not readable at log time.", "    # Set after normalization, so the log shows the path the rules matched.", "    http-request set-var(txn.pathq) 'pathq,regsub(\"[\\\"[:cntrl:]]\",_,g)'", "", "    # A request with no Host names nothing: the rules match on it, the", "    # origin is resolved from it, and the log's URL is built from it. Named", "    # here rather than left to the log's own empty fields, which a Host the", "    # client chose can imitate. Blocked in `audit` too, as the same check", "    # in the universal engine is: there is nothing to connect to either way.", "    # Ahead of the path denies below, so that a request carrying neither a", "    # Host nor a legal path is named by the one the report can act on: the", "    # other leaves a row named for the `-` the log prints in its place.", "    acl has_host hdr(host) -m found", "    acl host_not_empty hdr_len(host) gt 0", "    http-request set-var(txn.reason) str(missing-host-header) if !has_host or !host_not_empty", "    http-request deny deny_status 400 if !has_host or !host_not_empty", "", "    # The one Host every later step reads. An acl on req.hdr(host) scans", "    # every value while a fetch takes the last, so reading the header twice", "    # could judge one value and connect to another.", `    http-request set-var(txn.host) req.hdr(host),lower,${HOST_ONLY}`, "    # A `:` left in the name could let a `~` rule's port pattern match it.", "    # Blocked in `audit` too.", `    acl host_is_name var(txn.host) -m reg ${HOSTNAME_CHARSET}`, "    http-request set-var(txn.reason) str(invalid-host) if !host_is_name", "    http-request deny deny_status 400 if !host_is_name", "", "    # `%2f` and `%5c` survive decoding (both reserved) yet an origin may", "    # read `..%2f` / `..%5c` as a segment, and a raw backslash is not a", "    # valid path char at all. None is stripped, so each is blocked. A lone", "    # encoded separator stays legal (e.g. npm's `/@scope%2fpackage`).", "    # `;` (or `%3b`) ends a segment too: Tomcat and Jetty drop what follows", "    # as a path parameter, so they read `..;/` as `../`.", "    # `\\\\` is one literal backslash: HAProxy's parser takes the pair as one.", "    http-request deny deny_status 403 if { path -m reg -i (^|/|%2f|%5c)\\.\\.($|/|;|%2f|%5c|%3b) }", "    http-request deny deny_status 403 if { path -m sub \\\\ }", "", `    log-format ${logFormat}`, ...scheme === "https" ? [`    error-log-format ${logFormat}`] : [], ""), l.push(...ruleBlock(rules, mode, scheme)), deniesEverything(rules, mode) || (extension && (l.push(...extension.requestRules(mode)), scheme === "https" && l.push(...extension.responseRules())), l.push("    # Connect to the address this proxy resolves the Host to, discarding", "    # the client's address, so a forged Host or doctored /etc/hosts cannot", "    # choose the target.", "    # txn.host has already dropped the port a header carries, which is not", "    # part of the name. An address is taken as-is: no resolver can answer", "    # one, and the rules above already decided, so nothing is loosened.", `    acl host_is_address var(txn.host) -m reg ${HOST_IS_ADDRESS}`, "    http-request set-var(txn.dst) var(txn.host) if host_is_address", "    http-request do-resolve(txn.dst,buildcage,ipv4) var(txn.host) unless host_is_address", "    # A fresh attempt, not a replay: nothing cached the failure.", "    http-request do-resolve(txn.dst,buildcage,ipv4) var(txn.host) unless host_is_address or { var(txn.dst) -m found }", "    http-request set-var(txn.reason) str(dns-failed) unless { var(txn.dst) -m found }", "    http-request deny deny_status 502 unless { var(txn.dst) -m found }", "", "    # Set before the internal-destination check below, not after: %[dst] in", "    # the log-format is this, and a blocked request must show the address that", "    # tripped it, not whatever the client's own (fake, unresolved) address", "    # was: CoreDNS never hands out a real one; see coredns-config.ts.", "    http-request set-dst var(txn.dst)", "", "    # A resolved destination may not be internal; see INTERNAL_RANGES.", ...internalDstAcl("dst_internal", ctx), ...internalGuard(rules, ctx.listenPort))), l.push(`    default_backend ${backend}`, ""), l;
 }
-// src/core/lib/log/proxy-notices.ts
+// src/core/lib/acl/haproxy-sections.ts
 const LOG_RING = "buildcage";
 function preamble(spec) {
 	return [
@@ -6220,7 +6146,6 @@ async function bundleBlob(client, blobDigest) {
 		absentOn404: !1
 	});
 }
-// src/core/lib/provenance/release-commit.ts
 const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, COMMIT_SHA = /^[0-9a-f]{40}$/, runGit = (args, { env, cwd }) => new Promise((resolve, reject) => {
 	(0, node_child_process.execFile)("git", args, {
 		env,
@@ -7033,23 +6958,17 @@ var require_envelope = __commonJSMin(((exports) => {
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), __exportStar(require_envelope(), exports), __exportStar(require_sigstore_bundle(), exports), __exportStar(require_sigstore_common(), exports), __exportStar(require_sigstore_rekor(), exports), __exportStar(require_sigstore_trustroot(), exports), __exportStar(require_sigstore_verification(), exports);
 })), require_bundle$1 = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.BUNDLE_V03_MEDIA_TYPE = exports.BUNDLE_V03_LEGACY_MEDIA_TYPE = exports.BUNDLE_V02_MEDIA_TYPE = exports.BUNDLE_V01_MEDIA_TYPE = void 0, exports.isBundleWithCertificateChain = isBundleWithCertificateChain, exports.isBundleWithPublicKey = isBundleWithPublicKey, exports.isBundleWithMessageSignature = isBundleWithMessageSignature, exports.isBundleWithDsseEnvelope = isBundleWithDsseEnvelope, exports.BUNDLE_V01_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle+json;version=0.1", exports.BUNDLE_V02_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle+json;version=0.2", exports.BUNDLE_V03_LEGACY_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle+json;version=0.3", exports.BUNDLE_V03_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle.v0.3+json";
-	function isBundleWithCertificateChain(b) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.BUNDLE_V03_MEDIA_TYPE = exports.BUNDLE_V03_LEGACY_MEDIA_TYPE = exports.BUNDLE_V02_MEDIA_TYPE = exports.BUNDLE_V01_MEDIA_TYPE = void 0, exports.isBundleWithCertificateChain = function(b) {
 		return b.verificationMaterial.content.$case === "x509CertificateChain";
-	}
-	function isBundleWithPublicKey(b) {
+	}, exports.isBundleWithPublicKey = function(b) {
 		return b.verificationMaterial.content.$case === "publicKey";
-	}
-	function isBundleWithMessageSignature(b) {
+	}, exports.isBundleWithMessageSignature = function(b) {
 		return b.content.$case === "messageSignature";
-	}
-	function isBundleWithDsseEnvelope(b) {
+	}, exports.isBundleWithDsseEnvelope = function(b) {
 		return b.content.$case === "dsseEnvelope";
-	}
+	}, exports.BUNDLE_V01_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle+json;version=0.1", exports.BUNDLE_V02_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle+json;version=0.2", exports.BUNDLE_V03_LEGACY_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle+json;version=0.3", exports.BUNDLE_V03_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle.v0.3+json";
 })), require_build = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.toMessageSignatureBundle = toMessageSignatureBundle, exports.toDSSEBundle = toDSSEBundle;
-	let protobuf_specs_1 = require_dist$6(), bundle_1 = require_bundle$1();
-	function toMessageSignatureBundle(options) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.toMessageSignatureBundle = function(options) {
 		return {
 			mediaType: options.certificateChain ? bundle_1.BUNDLE_V02_MEDIA_TYPE : bundle_1.BUNDLE_V03_MEDIA_TYPE,
 			content: {
@@ -7064,8 +6983,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			},
 			verificationMaterial: toVerificationMaterial(options)
 		};
-	}
-	function toDSSEBundle(options) {
+	}, exports.toDSSEBundle = function(options) {
 		return {
 			mediaType: options.certificateChain ? bundle_1.BUNDLE_V02_MEDIA_TYPE : bundle_1.BUNDLE_V03_MEDIA_TYPE,
 			content: {
@@ -7074,7 +6992,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			},
 			verificationMaterial: toVerificationMaterial(options)
 		};
-	}
+	};
+	let protobuf_specs_1 = require_dist$6(), bundle_1 = require_bundle$1();
 	function toEnvelope(options) {
 		return {
 			payloadType: options.artifactType,
@@ -7115,30 +7034,26 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 	};
 })), require_validate = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.assertBundle = assertBundle, exports.assertBundleV01 = assertBundleV01, exports.isBundleV01 = isBundleV01, exports.assertBundleV02 = assertBundleV02, exports.assertBundleLatest = assertBundleLatest;
-	let error_1 = require_error$6();
-	function assertBundle(b) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.assertBundle = function(b) {
 		let invalidValues = validateBundleBase(b);
 		if (invalidValues.length > 0) throw new error_1.ValidationError("invalid bundle", invalidValues);
-	}
-	function assertBundleV01(b) {
-		let invalidValues = [];
-		if (invalidValues.push(...validateBundleBase(b)), invalidValues.push(...validateInclusionPromise(b)), invalidValues.length > 0) throw new error_1.ValidationError("invalid v0.1 bundle", invalidValues);
-	}
-	function isBundleV01(b) {
+	}, exports.assertBundleV01 = assertBundleV01, exports.isBundleV01 = function(b) {
 		try {
 			return assertBundleV01(b), !0;
 		} catch {
 			return !1;
 		}
-	}
-	function assertBundleV02(b) {
+	}, exports.assertBundleV02 = function(b) {
 		let invalidValues = [];
 		if (invalidValues.push(...validateBundleBase(b)), invalidValues.push(...validateInclusionProof(b)), invalidValues.length > 0) throw new error_1.ValidationError("invalid v0.2 bundle", invalidValues);
-	}
-	function assertBundleLatest(b) {
+	}, exports.assertBundleLatest = function(b) {
 		let invalidValues = [];
 		if (invalidValues.push(...validateBundleBase(b)), invalidValues.push(...validateInclusionProof(b)), invalidValues.push(...validateNoCertificateChain(b)), invalidValues.length > 0) throw new error_1.ValidationError("invalid bundle", invalidValues);
+	};
+	let error_1 = require_error$6();
+	function assertBundleV01(b) {
+		let invalidValues = [];
+		if (invalidValues.push(...validateBundleBase(b)), invalidValues.push(...validateInclusionPromise(b)), invalidValues.length > 0) throw new error_1.ValidationError("invalid v0.1 bundle", invalidValues);
 	}
 	function validateBundleBase(b) {
 		let invalidValues = [];
@@ -7314,9 +7229,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	var __importDefault = this$25 && this$25.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.appDataPath = appDataPath;
-	let os_1 = __importDefault(require("os")), path_1 = __importDefault(require("path"));
-	function appDataPath(name) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.appDataPath = function(name) {
 		let homedir = os_1.default.homedir();
 		switch (process.platform) {
 			case "darwin": {
@@ -7332,7 +7245,8 @@ var require_envelope = __commonJSMin(((exports) => {
 				return path_1.default.join(localData, name);
 			}
 		}
-	}
+	};
+	let os_1 = __importDefault(require("os")), path_1 = __importDefault(require("path"));
 })), require_error$5 = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.UnsupportedAlgorithmError = exports.CryptoError = exports.LengthOrHashMismatchError = exports.UnsignedMetadataError = exports.RepositoryError = exports.ValueError = void 0, exports.ValueError = class extends Error {};
 	var RepositoryError = class extends Error {};
@@ -7340,24 +7254,19 @@ var require_envelope = __commonJSMin(((exports) => {
 	var CryptoError = class extends Error {};
 	exports.CryptoError = CryptoError, exports.UnsupportedAlgorithmError = class extends CryptoError {};
 })), require_guard = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.isDefined = isDefined, exports.isObject = isObject, exports.isStringArray = isStringArray, exports.isObjectArray = isObjectArray, exports.isStringRecord = isStringRecord, exports.isObjectRecord = isObjectRecord;
-	function isDefined(val) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.isDefined = function(val) {
 		return val !== void 0;
-	}
+	}, exports.isObject = isObject, exports.isStringArray = function(value) {
+		return Array.isArray(value) && value.every((v) => typeof v == "string");
+	}, exports.isObjectArray = function(value) {
+		return Array.isArray(value) && value.every(isObject);
+	}, exports.isStringRecord = function(value) {
+		return typeof value == "object" && !!value && Object.keys(value).every((k) => typeof k == "string") && Object.values(value).every((v) => typeof v == "string");
+	}, exports.isObjectRecord = function(value) {
+		return typeof value == "object" && !!value && Object.keys(value).every((k) => typeof k == "string") && Object.values(value).every((v) => typeof v == "object" && !!v);
+	};
 	function isObject(value) {
 		return typeof value == "object" && !!value;
-	}
-	function isStringArray(value) {
-		return Array.isArray(value) && value.every((v) => typeof v == "string");
-	}
-	function isObjectArray(value) {
-		return Array.isArray(value) && value.every(isObject);
-	}
-	function isStringRecord(value) {
-		return typeof value == "object" && !!value && Object.keys(value).every((k) => typeof k == "string") && Object.values(value).every((v) => typeof v == "string");
-	}
-	function isObjectRecord(value) {
-		return typeof value == "object" && !!value && Object.keys(value).every((k) => typeof k == "string") && Object.values(value).every((v) => typeof v == "object" && !!v);
 	}
 })), require_lib$1 = __commonJSMin(((exports, module) => {
 	function canonicalize(object) {
@@ -7434,7 +7343,9 @@ var require_envelope = __commonJSMin(((exports) => {
 	var __importDefault = this$22 && this$22.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Signed = exports.MetadataKind = void 0, exports.isMetadataKind = isMetadataKind;
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Signed = exports.MetadataKind = void 0, exports.isMetadataKind = function(value) {
+		return typeof value == "string" && Object.values(MetadataKind).includes(value);
+	};
 	let util_1 = __importDefault(require("util")), error_1 = require_error$5(), utils_1 = require_utils(), SPECIFICATION_VERSION = [
 		"1",
 		"0",
@@ -7443,11 +7354,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	var MetadataKind;
 	(function(MetadataKind) {
 		MetadataKind.Root = "root", MetadataKind.Timestamp = "timestamp", MetadataKind.Snapshot = "snapshot", MetadataKind.Targets = "targets";
-	})(MetadataKind || (exports.MetadataKind = MetadataKind = {}));
-	function isMetadataKind(value) {
-		return typeof value == "string" && Object.values(MetadataKind).includes(value);
-	}
-	exports.Signed = class Signed {
+	})(MetadataKind || (exports.MetadataKind = MetadataKind = {})), exports.Signed = class Signed {
 		specVersion;
 		expires;
 		version;
@@ -7463,7 +7370,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			return other instanceof Signed && this.specVersion === other.specVersion && this.expires === other.expires && this.version === other.version && util_1.default.isDeepStrictEqual(this.unrecognizedFields, other.unrecognizedFields);
 		}
 		isExpired(referenceTime) {
-			return referenceTime ||= new Date(), referenceTime >= new Date(this.expires);
+			return (referenceTime ||= new Date()) >= new Date(this.expires);
 		}
 		static commonFieldsFromJSON(data) {
 			let { spec_version, expires, version, ...rest } = data;
@@ -7591,8 +7498,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		if (length < 0) throw new error_1.ValueError("Length must be at least 0");
 	}
 })), require_oid$1 = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.encodeOIDString = encodeOIDString;
-	function encodeOIDString(oid) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.encodeOIDString = function(oid) {
 		let parts = oid.split("."), first = parseInt(parts[0], 10) * 40 + parseInt(parts[1], 10), rest = [];
 		parts.slice(2).forEach((part) => {
 			let bytes = encodeVariableLengthInteger(parseInt(part, 10));
@@ -7604,7 +7510,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			der.length,
 			...der
 		]);
-	}
+	};
 	function encodeVariableLengthInteger(value) {
 		let bytes = [], mask = 0;
 		do
@@ -7616,9 +7522,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	var __importDefault = this$20 && this$20.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.getPublicKey = getPublicKey;
-	let crypto_1 = __importDefault(require("crypto")), error_1 = require_error$5(), oid_1 = require_oid$1(), PEM_HEADER = "-----BEGIN PUBLIC KEY-----";
-	function getPublicKey(keyInfo) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.getPublicKey = function(keyInfo) {
 		switch (keyInfo.keyType) {
 			case "rsa": return getRSAPublicKey(keyInfo);
 			case "ed25519": return getED25519PublicKey(keyInfo);
@@ -7627,7 +7531,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			case "ecdsa-sha2-nistp384": return getECDCSAPublicKey(keyInfo);
 			default: throw new error_1.UnsupportedAlgorithmError(`Unsupported key type: ${keyInfo.keyType}`);
 		}
-	}
+	};
+	let crypto_1 = __importDefault(require("crypto")), error_1 = require_error$5(), oid_1 = require_oid$1(), PEM_HEADER = "-----BEGIN PUBLIC KEY-----";
 	function getRSAPublicKey(keyInfo) {
 		if (!keyInfo.keyVal.startsWith(PEM_HEADER)) throw new error_1.CryptoError("Invalid key format");
 		let key = crypto_1.default.createPublicKey(keyInfo.keyVal);
@@ -7656,7 +7561,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		return { key };
 	}
 	function getECDCSAPublicKey(keyInfo) {
-		let namedCurve, curveOID, hashAlgorithm;
+		let namedCurve, curveOID, hashAlgorithm, key;
 		switch (keyInfo.scheme) {
 			case "ecdsa-sha2-nistp256":
 				namedCurve = "prime256v1", curveOID = "1.2.840.10045.3.1.7", hashAlgorithm = "sha256";
@@ -7667,7 +7572,6 @@ var require_envelope = __commonJSMin(((exports) => {
 			default: throw new error_1.UnsupportedAlgorithmError(`Unsupported ECDSA scheme: ${keyInfo.scheme}`);
 		}
 		if (keyInfo.keyType !== "ecdsa" && keyInfo.keyType !== keyInfo.scheme) throw new error_1.CryptoError("ECDSA key type does not match scheme");
-		let key;
 		if (keyInfo.keyVal.startsWith(PEM_HEADER)) key = crypto_1.default.createPublicKey(keyInfo.keyVal);
 		else {
 			if (!isHex(keyInfo.keyVal)) throw new error_1.CryptoError("Invalid key format");
@@ -7797,7 +7701,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				else if (begs.length === 1) {
 					let r = begs.pop();
 					r !== void 0 && (result = [r, bi]);
-				} else beg = begs.pop(), beg !== void 0 && beg < left && (left = beg, right = bi), bi = str.indexOf(b, i + 1);
+				} else (beg = begs.pop()) !== void 0 && beg < left && (left = beg, right = bi), bi = str.indexOf(b, i + 1);
 				i = ai < bi && ai >= 0 ? ai : bi;
 			}
 			begs.length && right !== void 0 && (result = [left, right]);
@@ -7894,7 +7798,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		let out = [], length = 0, nonEmpty;
 		outer: for (let a = 0; a < acc.length; a++) {
 			let prefix = acc[a] + pre, vs = values;
-			dropEmpties && !prefix && (nonEmpty ||= values.filter((v) => v), vs = nonEmpty);
+			dropEmpties && !prefix && (vs = nonEmpty ||= values.filter((v) => v));
 			for (let v = 0; v < vs.length; v++) {
 				if (out.length >= max) break outer;
 				let expansion = prefix + vs[v];
@@ -7913,7 +7817,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		for (let i = x; test(i, y) && N.length < max; i += incr) {
 			if (budget.remaining -= cost, budget.remaining < 0) return;
 			let c;
-			if (isAlphaSequence) c = String.fromCharCode(i), c === "\\" && (c = "");
+			if (isAlphaSequence) (c = String.fromCharCode(i)) === "\\" && (c = "");
 			else if (c = String(i), pad) {
 				let need = width - c.length;
 				if (need > 0) {
@@ -7939,7 +7843,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				str = m.post, masked = masked.slice(m.end + 1);
 				continue;
 			}
-			let isNumericSequence = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(m.body), isAlphaSequence = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(m.body), isSequence = isNumericSequence || isAlphaSequence, isOptions = m.body.indexOf(",") >= 0;
+			let isNumericSequence = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(m.body), isAlphaSequence = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(m.body), isSequence = isNumericSequence || isAlphaSequence, isOptions = m.body.indexOf(",") >= 0, values;
 			if (!isSequence && !isOptions) {
 				if (rewrites < maxRewrites && commaSetFollows(m.post, budget)) {
 					rewrites++, str = m.pre + "{" + m.body + escClose + m.post, masked = masked.slice(0, m.end) + escClose + masked.slice(m.end + 1), isTop = !0;
@@ -7947,10 +7851,8 @@ var require_envelope = __commonJSMin(((exports) => {
 				}
 				return literal();
 			}
-			firstGroup &&= (dropEmpties = isTop && !isSequence, !1);
-			let values;
-			if (isSequence) {
-				if (values = expandSequence(m.body, isAlphaSequence, max, maxLength, budget), !values) return literal();
+			if (firstGroup &&= (dropEmpties = isTop && !isSequence, !1), isSequence) {
+				if (!(values = expandSequence(m.body, isAlphaSequence, max, maxLength, budget))) return literal();
 			} else {
 				let n = parseCommaParts(m.body, budget);
 				if (!n) return literal();
@@ -8551,7 +8453,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	exports.minimatch = (p, pattern, options) => ((0, assert_valid_pattern_js_1.assertValidPattern)(pattern), !options?.nocomment && pattern.charAt(0) === "#" ? !1 : cachedMinimatch(pattern, options).match(p));
 	let cache = new Map(), oldCache = new Map(), cacheSize = 0, cacheTotalWeight = 0, cacheMaxEntryWeight = 4096, cacheWeight = (mm) => {
 		let w = mm.pattern.length;
-		for (let s of mm.globSet) if (w += s.length + 1, w > cacheMaxEntryWeight) break;
+		for (let s of mm.globSet) if ((w += s.length + 1) > cacheMaxEntryWeight) break;
 		return w;
 	}, tri = (v) => v === void 0 ? 0 : v ? 2 : 1, booleanWeights = new Map(Object.keys({
 		nobrace: 0,
@@ -8910,10 +8812,10 @@ var require_envelope = __commonJSMin(((exports) => {
 		levelOneOptimize(globParts) {
 			return globParts.map((parts) => {
 				let root = this.#rootIndex(parts) + 1;
-				return parts = parts.reduce((set, part) => {
+				return (parts = parts.reduce((set, part) => {
 					let prev = set[set.length - 1];
 					return part === "**" && prev === "**" ? set : part === ".." && set.length > root && prev && prev !== ".." && prev !== "." && prev !== "**" ? (set.pop(), set) : (set.push(part), set);
-				}, []), parts.length === 0 ? [""] : parts;
+				}, [])).length === 0 ? [""] : parts;
 			});
 		}
 		#canMatch(f) {
@@ -8922,7 +8824,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				let row = this.set[r], p = row[row.length - 1], end = ends !== -1 && this.#endRows[r] && p !== exports.GLOBSTAR;
 				if (end && ends === 0) {
 					let i = lastSep(f, f.length, sep);
-					if (lastStart = i + 1, last = f.slice(lastStart), last === "" && i >= 0) {
+					if (lastStart = i + 1, (last = f.slice(lastStart)) === "" && i >= 0) {
 						let j = i;
 						for (; j > 0 && isSep(f.charCodeAt(j - 1), sep);) j--;
 						prevStart = j === 0 ? 0 : lastSep(f, j - 1, sep) + 1, prev = f.slice(prevStart, j);
@@ -8931,11 +8833,11 @@ var require_envelope = __commonJSMin(((exports) => {
 					ends = resolves ? -1 : 1, end = !resolves;
 				}
 				let tailStart = -1;
-				if (end && typeof p == "string" && (tailStart = endIndex(p, last, lastStart, prev, prevStart), tailStart === -1)) continue;
+				if (end && typeof p == "string" && (tailStart = endIndex(p, last, lastStart, prev, prevStart)) === -1) continue;
 				if (this.#literalCheck) {
 					for (let l of this.#literals[r]) if (!f.includes(l)) continue ROWS;
 				}
-				if (end && typeof p == "object" && (tailStart = endIndex(p, last, lastStart, prev, prevStart), tailStart === -1)) continue;
+				if (end && typeof p == "object" && (tailStart = endIndex(p, last, lastStart, prev, prevStart)) === -1) continue;
 				let shape = this.#shapes[r];
 				if (shape === "base" && end) return "yes";
 				if (shape === "tail" && end) {
@@ -9818,11 +9720,10 @@ var require_envelope = __commonJSMin(((exports) => {
 			};
 		}
 		static fromJSON(type, data) {
-			let { signed, signatures, ...rest } = data;
+			let { signed, signatures, ...rest } = data, signedObj;
 			if (!utils_1.guard.isDefined(signed) || !utils_1.guard.isObject(signed)) throw TypeError("signed is not defined");
 			if (type !== signed._type) throw new error_1.ValueError(`expected '${type}', got ${signed._type}`);
 			if (!utils_1.guard.isObjectArray(signatures)) throw TypeError("signatures is not an array");
-			let signedObj;
 			switch (type) {
 				case base_1.MetadataKind.Root:
 					signedObj = root_1.Root.fromJSON(signed);
@@ -9933,7 +9834,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		throw Error("val is not a non-empty string or a valid number. val=" + JSON.stringify(val));
 	};
 	function parse(str) {
-		if (str = String(str), !(str.length > 100)) {
+		if (!((str = String(str)).length > 100)) {
 			var match = /^(-?(?:\d+)?\.?\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)?$/i.exec(str);
 			if (match) {
 				var n = parseFloat(match[1]);
@@ -9969,7 +9870,6 @@ var require_envelope = __commonJSMin(((exports) => {
 					case "msecs":
 					case "msec":
 					case "ms": return n;
-					default: return;
 				}
 			}
 		}
@@ -9988,7 +9888,22 @@ var require_envelope = __commonJSMin(((exports) => {
 	}
 })), require_common = __commonJSMin(((exports, module) => {
 	module.exports = function(env) {
-		createDebug.debug = createDebug, createDebug.default = createDebug, createDebug.coerce = coerce, createDebug.disable = disable, createDebug.enable = enable, createDebug.enabled = enabled, createDebug.humanize = require_ms(), createDebug.destroy = destroy, Object.keys(env).forEach((key) => {
+		createDebug.debug = createDebug, createDebug.default = createDebug, createDebug.coerce = function(val) {
+			return val instanceof Error ? val.stack || val.message : val;
+		}, createDebug.disable = function() {
+			let namespaces = [...createDebug.names, ...createDebug.skips.map((namespace) => "-" + namespace)].join(",");
+			return createDebug.enable(""), namespaces;
+		}, createDebug.enable = function(namespaces) {
+			createDebug.save(namespaces), createDebug.namespaces = namespaces, createDebug.names = [], createDebug.skips = [];
+			let split = (typeof namespaces == "string" ? namespaces : "").trim().replace(/\s+/g, ",").split(",").filter(Boolean);
+			for (let ns of split) ns[0] === "-" ? createDebug.skips.push(ns.slice(1)) : createDebug.names.push(ns);
+		}, createDebug.enabled = function(name) {
+			for (let skip of createDebug.skips) if (matchesTemplate(name, skip)) return !1;
+			for (let ns of createDebug.names) if (matchesTemplate(name, ns)) return !0;
+			return !1;
+		}, createDebug.humanize = require_ms(), createDebug.destroy = function() {
+			console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`.");
+		}, Object.keys(env).forEach((key) => {
 			createDebug[key] = env[key];
 		}), createDebug.names = [], createDebug.skips = [], createDebug.formatters = {}, createDebug.selectColor = function(namespace) {
 			let hash = 0;
@@ -10026,11 +9941,6 @@ var require_envelope = __commonJSMin(((exports) => {
 			let newDebug = createDebug(this.namespace + (delimiter === void 0 ? ":" : delimiter) + namespace);
 			return newDebug.log = this.log, newDebug;
 		}
-		function enable(namespaces) {
-			createDebug.save(namespaces), createDebug.namespaces = namespaces, createDebug.names = [], createDebug.skips = [];
-			let split = (typeof namespaces == "string" ? namespaces : "").trim().replace(/\s+/g, ",").split(",").filter(Boolean);
-			for (let ns of split) ns[0] === "-" ? createDebug.skips.push(ns.slice(1)) : createDebug.names.push(ns);
-		}
 		function matchesTemplate(search, template) {
 			let searchIndex = 0, templateIndex = 0, starIndex = -1, matchIndex = 0;
 			for (; searchIndex < search.length;) if (templateIndex < template.length && (template[templateIndex] === search[searchIndex] || template[templateIndex] === "*")) template[templateIndex] === "*" ? (starIndex = templateIndex, matchIndex = searchIndex, templateIndex++) : (searchIndex++, templateIndex++);
@@ -10039,37 +9949,10 @@ var require_envelope = __commonJSMin(((exports) => {
 			for (; templateIndex < template.length && template[templateIndex] === "*";) templateIndex++;
 			return templateIndex === template.length;
 		}
-		function disable() {
-			let namespaces = [...createDebug.names, ...createDebug.skips.map((namespace) => "-" + namespace)].join(",");
-			return createDebug.enable(""), namespaces;
-		}
-		function enabled(name) {
-			for (let skip of createDebug.skips) if (matchesTemplate(name, skip)) return !1;
-			for (let ns of createDebug.names) if (matchesTemplate(name, ns)) return !0;
-			return !1;
-		}
-		function coerce(val) {
-			return val instanceof Error ? val.stack || val.message : val;
-		}
-		function destroy() {
-			console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`.");
-		}
 		return createDebug.enable(createDebug.load()), createDebug;
 	};
 })), require_browser = __commonJSMin(((exports, module) => {
-	exports.formatArgs = formatArgs, exports.save = save, exports.load = load, exports.useColors = useColors, exports.storage = localstorage(), exports.destroy = (() => {
-		let warned = !1;
-		return () => {
-			warned || (warned = !0, console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`."));
-		};
-	})(), exports.colors = "#0000CC.#0000FF.#0033CC.#0033FF.#0066CC.#0066FF.#0099CC.#0099FF.#00CC00.#00CC33.#00CC66.#00CC99.#00CCCC.#00CCFF.#3300CC.#3300FF.#3333CC.#3333FF.#3366CC.#3366FF.#3399CC.#3399FF.#33CC00.#33CC33.#33CC66.#33CC99.#33CCCC.#33CCFF.#6600CC.#6600FF.#6633CC.#6633FF.#66CC00.#66CC33.#9900CC.#9900FF.#9933CC.#9933FF.#99CC00.#99CC33.#CC0000.#CC0033.#CC0066.#CC0099.#CC00CC.#CC00FF.#CC3300.#CC3333.#CC3366.#CC3399.#CC33CC.#CC33FF.#CC6600.#CC6633.#CC9900.#CC9933.#CCCC00.#CCCC33.#FF0000.#FF0033.#FF0066.#FF0099.#FF00CC.#FF00FF.#FF3300.#FF3333.#FF3366.#FF3399.#FF33CC.#FF33FF.#FF6600.#FF6633.#FF9900.#FF9933.#FFCC00.#FFCC33".split(".");
-	function useColors() {
-		if (typeof window < "u" && window.process && (window.process.type === "renderer" || window.process.__nwjs)) return !0;
-		if (typeof navigator < "u" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/(edge|trident)\/(\d+)/)) return !1;
-		let m;
-		return typeof document < "u" && document.documentElement && document.documentElement.style && document.documentElement.style.WebkitAppearance || typeof window < "u" && window.console && (window.console.firebug || window.console.exception && window.console.table) || typeof navigator < "u" && navigator.userAgent && (m = navigator.userAgent.toLowerCase().match(/firefox\/(\d+)/)) && parseInt(m[1], 10) >= 31 || typeof navigator < "u" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/applewebkit\/(\d+)/);
-	}
-	function formatArgs(args) {
+	exports.formatArgs = function(args) {
 		if (args[0] = (this.useColors ? "%c" : "") + this.namespace + (this.useColors ? " %c" : " ") + args[0] + (this.useColors ? "%c " : " ") + "+" + module.exports.humanize(this.diff), !this.useColors) return;
 		let c = "color: " + this.color;
 		args.splice(1, 0, c, "color: inherit");
@@ -10077,26 +9960,31 @@ var require_envelope = __commonJSMin(((exports) => {
 		args[0].replace(/%[a-zA-Z%]/g, (match) => {
 			match !== "%%" && (index++, match === "%c" && (lastC = index));
 		}), args.splice(lastC, 0, c);
-	}
-	exports.log = console.debug || console.log || (() => {});
-	function save(namespaces) {
+	}, exports.save = function(namespaces) {
 		try {
 			namespaces ? exports.storage.setItem("debug", namespaces) : exports.storage.removeItem("debug");
 		} catch {}
-	}
-	function load() {
+	}, exports.load = function() {
 		let r;
 		try {
 			r = exports.storage.getItem("debug") || exports.storage.getItem("DEBUG");
 		} catch {}
 		return !r && typeof process < "u" && "env" in process && (r = process.env.DEBUG), r;
-	}
-	function localstorage() {
+	}, exports.useColors = function() {
+		if (typeof window < "u" && window.process && (window.process.type === "renderer" || window.process.__nwjs)) return !0;
+		if (typeof navigator < "u" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/(edge|trident)\/(\d+)/)) return !1;
+		let m;
+		return typeof document < "u" && document.documentElement && document.documentElement.style && document.documentElement.style.WebkitAppearance || typeof window < "u" && window.console && (window.console.firebug || window.console.exception && window.console.table) || typeof navigator < "u" && navigator.userAgent && (m = navigator.userAgent.toLowerCase().match(/firefox\/(\d+)/)) && parseInt(m[1], 10) >= 31 || typeof navigator < "u" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/applewebkit\/(\d+)/);
+	}, exports.storage = function() {
 		try {
 			return localStorage;
 		} catch {}
-	}
-	module.exports = require_common()(exports);
+	}(), exports.destroy = (() => {
+		let warned = !1;
+		return () => {
+			warned || (warned = !0, console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`."));
+		};
+	})(), exports.colors = "#0000CC.#0000FF.#0033CC.#0033FF.#0066CC.#0066FF.#0099CC.#0099FF.#00CC00.#00CC33.#00CC66.#00CC99.#00CCCC.#00CCFF.#3300CC.#3300FF.#3333CC.#3333FF.#3366CC.#3366FF.#3399CC.#3399FF.#33CC00.#33CC33.#33CC66.#33CC99.#33CCCC.#33CCFF.#6600CC.#6600FF.#6633CC.#6633FF.#66CC00.#66CC33.#9900CC.#9900FF.#9933CC.#9933FF.#99CC00.#99CC33.#CC0000.#CC0033.#CC0066.#CC0099.#CC00CC.#CC00FF.#CC3300.#CC3333.#CC3366.#CC3399.#CC33CC.#CC33FF.#CC6600.#CC6633.#CC9900.#CC9933.#CCCC00.#CCCC33.#FF0000.#FF0033.#FF0066.#FF0099.#FF00CC.#FF00FF.#FF3300.#FF3333.#FF3366.#FF3399.#FF33CC.#FF33FF.#FF6600.#FF6633.#FF9900.#FF9933.#FFCC00.#FFCC33".split("."), exports.log = console.debug || console.log || (() => {}), module.exports = require_common()(exports);
 	let { formatters } = module.exports;
 	formatters.j = function(v) {
 		try {
@@ -10151,17 +10039,34 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 		return /-256(color)?$/i.test(env.TERM) ? 2 : /^screen|^xterm|^vt100|^vt220|^rxvt|color|ansi|cygwin|linux/i.test(env.TERM) || "COLORTERM" in env ? 1 : min;
 	}
-	function getSupportLevel(stream) {
-		return translateLevel(supportsColor(stream, stream && stream.isTTY));
-	}
 	module.exports = {
-		supportsColor: getSupportLevel,
+		supportsColor: function(stream) {
+			return translateLevel(supportsColor(stream, stream && stream.isTTY));
+		},
 		stdout: translateLevel(supportsColor(!0, tty.isatty(1))),
 		stderr: translateLevel(supportsColor(!0, tty.isatty(2)))
 	};
 })), require_node = __commonJSMin(((exports, module) => {
 	let tty = require("tty"), util = require("util");
-	exports.init = init, exports.log = log, exports.formatArgs = formatArgs, exports.save = save, exports.load = load, exports.useColors = useColors, exports.destroy = util.deprecate(() => {}, "Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`."), exports.colors = [
+	exports.init = function(debug) {
+		debug.inspectOpts = {};
+		let keys = Object.keys(exports.inspectOpts);
+		for (let i = 0; i < keys.length; i++) debug.inspectOpts[keys[i]] = exports.inspectOpts[keys[i]];
+	}, exports.log = function(...args) {
+		return process.stderr.write(util.formatWithOptions(exports.inspectOpts, ...args) + "\n");
+	}, exports.formatArgs = function(args) {
+		let { namespace: name, useColors } = this;
+		if (useColors) {
+			let c = this.color, colorCode = "\x1B[3" + (c < 8 ? c : "8;5;" + c), prefix = `  ${colorCode};1m${name} [0m`;
+			args[0] = prefix + args[0].split("\n").join("\n" + prefix), args.push(colorCode + "m+" + module.exports.humanize(this.diff) + "\x1B[0m");
+		} else args[0] = getDate() + name + " " + args[0];
+	}, exports.save = function(namespaces) {
+		namespaces ? process.env.DEBUG = namespaces : delete process.env.DEBUG;
+	}, exports.load = function() {
+		return process.env.DEBUG;
+	}, exports.useColors = function() {
+		return "colors" in exports.inspectOpts ? !!exports.inspectOpts.colors : tty.isatty(process.stderr.fd);
+	}, exports.destroy = util.deprecate(() => {}, "Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`."), exports.colors = [
 		6,
 		2,
 		3,
@@ -10254,32 +10159,8 @@ var require_envelope = __commonJSMin(((exports) => {
 		let prop = key.substring(6).toLowerCase().replace(/_([a-z])/g, (_, k) => k.toUpperCase()), val = process.env[key];
 		return val = /^(yes|on|true|enabled)$/i.test(val) ? !0 : /^(no|off|false|disabled)$/i.test(val) ? !1 : val === "null" ? null : Number(val), obj[prop] = val, obj;
 	}, {});
-	function useColors() {
-		return "colors" in exports.inspectOpts ? !!exports.inspectOpts.colors : tty.isatty(process.stderr.fd);
-	}
-	function formatArgs(args) {
-		let { namespace: name, useColors } = this;
-		if (useColors) {
-			let c = this.color, colorCode = "\x1B[3" + (c < 8 ? c : "8;5;" + c), prefix = `  ${colorCode};1m${name} [0m`;
-			args[0] = prefix + args[0].split("\n").join("\n" + prefix), args.push(colorCode + "m+" + module.exports.humanize(this.diff) + "\x1B[0m");
-		} else args[0] = getDate() + name + " " + args[0];
-	}
 	function getDate() {
 		return exports.inspectOpts.hideDate ? "" : new Date().toISOString() + " ";
-	}
-	function log(...args) {
-		return process.stderr.write(util.formatWithOptions(exports.inspectOpts, ...args) + "\n");
-	}
-	function save(namespaces) {
-		namespaces ? process.env.DEBUG = namespaces : delete process.env.DEBUG;
-	}
-	function load() {
-		return process.env.DEBUG;
-	}
-	function init(debug) {
-		debug.inspectOpts = {};
-		let keys = Object.keys(exports.inspectOpts);
-		for (let i = 0; i < keys.length; i++) debug.inspectOpts[keys[i]] = exports.inspectOpts[keys[i]];
 	}
 	module.exports = require_common()(exports);
 	let { formatters } = module.exports;
@@ -10307,9 +10188,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	var __importDefault = this$12 && this$12.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.tempFile = tempFile;
-	let promises_1 = require("fs/promises"), os_1 = __importDefault(require("os")), path_1 = __importDefault(require("path"));
-	async function tempFile() {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.tempFile = async function() {
 		let tmpDir = await (0, promises_1.realpath)(os_1.default.tmpdir()), dir = await (0, promises_1.mkdtemp)(tmpDir + path_1.default.sep), file = path_1.default.join(dir, "tempfile");
 		try {
 			await (await (0, promises_1.open)(file, "a")).close();
@@ -10330,7 +10209,8 @@ var require_envelope = __commonJSMin(((exports) => {
 				});
 			}
 		};
-	}
+	};
+	let promises_1 = require("fs/promises"), os_1 = __importDefault(require("os")), path_1 = __importDefault(require("path"));
 })), require_retry = __commonJSMin(((exports, module) => {
 	module.exports = { RetryOperation: class {
 		#attempts = 1;
@@ -10508,7 +10388,7 @@ var require_envelope = __commonJSMin(((exports) => {
 							for (;;) {
 								let { done, value: chunk } = await streamReader.read();
 								if (done) break;
-								if (numberOfBytesReceived += chunk.length, numberOfBytesReceived > maxLength) throw new error_1.DownloadLengthMismatchError("Max length reached");
+								if ((numberOfBytesReceived += chunk.length) > maxLength) throw new error_1.DownloadLengthMismatchError("Max length reached");
 								await fileStream.write(Buffer.from(chunk));
 							}
 						} finally {
@@ -10736,11 +10616,10 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 	};
 })), require_url = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.join = join;
-	let url_1 = require("url");
-	function join(base, path) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.join = function(base, path) {
 		return new url_1.URL(ensureTrailingSlash(base) + removeLeadingSlash(path)).toString();
-	}
+	};
+	let url_1 = require("url");
 	function ensureTrailingSlash(path) {
 		return path.endsWith("/") ? path : path + "/";
 	}
@@ -10841,9 +10720,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			filePath ||= this.generateTargetPath(targetInfo);
 			try {
 				if (fs.existsSync(filePath)) return await targetInfo.verify(fs.createReadStream(filePath)), filePath;
-			} catch {
-				return;
-			}
+			} catch {}
 		}
 		loadLocalMetadata(fileName) {
 			let filePath = path.join(this.dir, `${fileName}.json`);
@@ -11021,9 +10898,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	var __importDefault = this$9 && this$9.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.readTarget = readTarget;
-	let fs_1 = __importDefault(require("fs")), error_1 = require_error$3();
-	async function readTarget(tuf, targetPath) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.readTarget = async function(tuf, targetPath) {
 		let path = await getTargetPath(tuf, targetPath);
 		return new Promise((resolve, reject) => {
 			fs_1.default.readFile(path, "utf-8", (err, data) => {
@@ -11034,7 +10909,8 @@ var require_envelope = __commonJSMin(((exports) => {
 				})) : resolve(data);
 			});
 		});
-	}
+	};
+	let fs_1 = __importDefault(require("fs")), error_1 = require_error$3();
 	async function getTargetPath(tuf, target) {
 		let targetInfo;
 		try {
@@ -11136,18 +11012,16 @@ var require_envelope = __commonJSMin(((exports) => {
 		});
 	}
 })), require_dist$2 = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.TUFError = exports.DEFAULT_MIRROR_URL = void 0, exports.getTrustedRoot = getTrustedRoot, exports.initTUF = initTUF;
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.TUFError = exports.DEFAULT_MIRROR_URL = void 0, exports.getTrustedRoot = async function(options = {}) {
+		let trustedRoot = await createClient(options).getTarget("trusted_root.json");
+		return protobuf_specs_1.TrustedRoot.fromJSON(JSON.parse(trustedRoot));
+	}, exports.initTUF = async function(options = {}) {
+		let client = createClient(options);
+		return client.refresh().then(() => client);
+	};
 	let protobuf_specs_1 = require_dist$6(), appdata_1 = require_appdata(), client_1 = require_client();
 	exports.DEFAULT_MIRROR_URL = "https://tuf-repo-cdn.sigstore.dev";
 	let DEFAULT_RETRY = { retries: 2 };
-	async function getTrustedRoot(options = {}) {
-		let trustedRoot = await createClient(options).getTarget("trusted_root.json");
-		return protobuf_specs_1.TrustedRoot.fromJSON(JSON.parse(trustedRoot));
-	}
-	async function initTUF(options = {}) {
-		let client = createClient(options);
-		return client.refresh().then(() => client);
-	}
 	function createClient(options) {
 		return new client_1.TUFClient({
 			cachePath: options.cachePath || (0, appdata_1.appDataPath)("sigstore-js"),
@@ -11237,9 +11111,7 @@ var require_envelope = __commonJSMin(((exports) => {
 })), require_error$2 = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.ASN1TypeError = exports.ASN1ParseError = void 0, exports.ASN1ParseError = class extends Error {}, exports.ASN1TypeError = class extends Error {};
 })), require_length = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.decodeLength = decodeLength, exports.encodeLength = encodeLength;
-	let error_1 = require_error$2();
-	function decodeLength(stream) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.decodeLength = function(stream) {
 		let buf = stream.getUint8();
 		if (!(buf & 128)) return buf;
 		let byteCount = buf & 127;
@@ -11253,17 +11125,15 @@ var require_envelope = __commonJSMin(((exports) => {
 		if (len === 0) throw new error_1.ASN1ParseError("indefinite length encoding not supported");
 		if (len < 128) throw new error_1.ASN1ParseError("non-minimal length encoding");
 		return len;
-	}
-	function encodeLength(len) {
+	}, exports.encodeLength = function(len) {
 		if (len < 128) return Buffer.from([len]);
 		let val = BigInt(len), bytes = [];
 		for (; val > 0n;) bytes.unshift(Number(val & 255n)), val >>= 8n;
 		return Buffer.from([128 | bytes.length, ...bytes]);
-	}
+	};
+	let error_1 = require_error$2();
 })), require_parse = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.parseInteger = parseInteger, exports.parseStringASCII = parseStringASCII, exports.parseTime = parseTime, exports.parseOID = parseOID, exports.parseBoolean = parseBoolean, exports.parseBitString = parseBitString;
-	let error_1 = require_error$2(), RE_TIME_SHORT_YEAR = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\.\d{3})?Z$/, RE_TIME_LONG_YEAR = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\.\d{3})?Z$/;
-	function parseInteger(buf) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.parseInteger = function(buf) {
 		let pos = 0, end = buf.length, val = buf[pos], neg = val > 127, pad = neg ? 255 : 0;
 		for (; val == pad && ++pos < end;) val = buf[pos];
 		if (end - pos === 0) return BigInt(neg ? -1 : 0);
@@ -11271,11 +11141,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		let n = BigInt(val);
 		for (let i = pos + 1; i < end; ++i) n = n * BigInt(256) + BigInt(buf[i]);
 		return n;
-	}
-	function parseStringASCII(buf) {
-		return buf.toString("ascii");
-	}
-	function parseTime(buf, shortYear) {
+	}, exports.parseStringASCII = parseStringASCII, exports.parseTime = function(buf, shortYear) {
 		let timeStr = parseStringASCII(buf), m = shortYear ? RE_TIME_SHORT_YEAR.exec(timeStr) : RE_TIME_LONG_YEAR.exec(timeStr);
 		if (!m) throw Error("invalid time");
 		if (shortYear) {
@@ -11283,21 +11149,18 @@ var require_envelope = __commonJSMin(((exports) => {
 			year += year >= 50 ? 1900 : 2e3, m[1] = year.toString();
 		}
 		return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`);
-	}
-	function parseOID(buf) {
+	}, exports.parseOID = function(buf) {
 		let pos = 0, end = buf.length, n = buf[pos++], oid = `${Math.floor(n / 40)}.${n % 40}`, val = 0n;
 		for (; pos < end; ++pos) n = buf[pos], val = (val << 7n) + BigInt(n & 127), n & 128 || (oid += `.${val}`, val = 0n);
 		return oid;
-	}
-	function parseBoolean(buf) {
+	}, exports.parseBoolean = function(buf) {
 		if (buf.length !== 1) throw new error_1.ASN1ParseError("invalid boolean");
 		switch (buf[0]) {
 			case 0: return !1;
 			case 255: return !0;
 			default: throw new error_1.ASN1ParseError("invalid boolean");
 		}
-	}
-	function parseBitString(buf) {
+	}, exports.parseBitString = function(buf) {
 		let unused = buf[0];
 		if (unused > 7) throw new error_1.ASN1ParseError("invalid bit string");
 		let end = buf.length, bits = [];
@@ -11306,6 +11169,10 @@ var require_envelope = __commonJSMin(((exports) => {
 			for (let j = 7; j >= skip; --j) bits.push(byte >> j & 1);
 		}
 		return bits;
+	};
+	let error_1 = require_error$2(), RE_TIME_SHORT_YEAR = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\.\d{3})?Z$/, RE_TIME_LONG_YEAR = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\.\d{3})?Z$/;
+	function parseStringASCII(buf) {
+		return buf.toString("ascii");
 	}
 })), require_tag = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.ASN1Tag = void 0;
@@ -11440,7 +11307,13 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 	});
 })), require_ed25519 = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.ED25519_D = void 0, exports.isEd25519Key = isEd25519Key, exports.assertValidEd25519Key = assertValidEd25519Key, exports.isValidEd25519Key = isValidEd25519Key, exports.isValidEd25519Signature = isValidEd25519Signature, exports.isValidEd25519Point = isValidEd25519Point;
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.ED25519_D = void 0, exports.isEd25519Key = function(key) {
+		return key.asymmetricKeyType === "ed25519";
+	}, exports.assertValidEd25519Key = function(key) {
+		if (!isValidEd25519Key(key)) throw Error("invalid Ed25519 public key: small-order, non-canonical or off-curve point");
+	}, exports.isValidEd25519Key = isValidEd25519Key, exports.isValidEd25519Signature = function(signature) {
+		return signature.length === 64 && isValidEd25519Point(signature.subarray(0, 32));
+	}, exports.isValidEd25519Point = isValidEd25519Point;
 	let ED25519_P = (BigInt(1) << BigInt(255)) - BigInt(19);
 	exports.ED25519_D = mod(-BigInt(121665) * modPow(BigInt(121666), ED25519_P - BigInt(2), ED25519_P), ED25519_P);
 	let ED25519_ORDER_8_Y = BigInt("0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7"), ED25519_SMALL_ORDER_Y = new Set([
@@ -11450,21 +11323,12 @@ var require_envelope = __commonJSMin(((exports) => {
 		ED25519_ORDER_8_Y,
 		ED25519_P - ED25519_ORDER_8_Y
 	]);
-	function isEd25519Key(key) {
-		return key.asymmetricKeyType === "ed25519";
-	}
-	function assertValidEd25519Key(key) {
-		if (!isValidEd25519Key(key)) throw Error("invalid Ed25519 public key: small-order, non-canonical or off-curve point");
-	}
 	function isValidEd25519Key(key) {
 		let spki = key.export({
 			format: "der",
 			type: "spki"
 		});
 		return spki.length === 44 && isValidEd25519Point(spki.subarray(12));
-	}
-	function isValidEd25519Signature(signature) {
-		return signature.length === 64 && isValidEd25519Point(signature.subarray(0, 32));
 	}
 	function isValidEd25519Point(encoded) {
 		if (encoded.length !== 32) return !1;
@@ -11490,9 +11354,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	var __importDefault = this$7 && this$7.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { default: mod };
 	};
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.createPublicKey = createPublicKey, exports.digest = digest, exports.verify = verify, exports.bufferEqual = bufferEqual;
-	let crypto_1 = __importDefault(require("crypto")), ed25519_1 = require_ed25519();
-	function createPublicKey(key, type = "spki") {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.createPublicKey = function(key, type = "spki") {
 		let keyObject;
 		return keyObject = typeof key == "string" ? key.startsWith("-----") ? crypto_1.default.createPublicKey(key) : crypto_1.default.createPublicKey({
 			key: Buffer.from(key, "base64"),
@@ -11503,13 +11365,11 @@ var require_envelope = __commonJSMin(((exports) => {
 			format: "der",
 			type
 		}), (0, ed25519_1.isEd25519Key)(keyObject) && (0, ed25519_1.assertValidEd25519Key)(keyObject), keyObject;
-	}
-	function digest(algorithm, ...data) {
+	}, exports.digest = function(algorithm, ...data) {
 		let hash = crypto_1.default.createHash(algorithm);
 		for (let d of data) typeof d == "string" || ArrayBuffer.isView(d) ? hash.update(d) : hash.update(new Uint8Array(d));
 		return hash.digest();
-	}
-	function verify(data, key, signature, algorithm) {
+	}, exports.verify = function(data, key, signature, algorithm) {
 		try {
 			let keyObject = key instanceof crypto_1.default.KeyObject ? key : crypto_1.default.createPublicKey(key);
 			if ((0, ed25519_1.isEd25519Key)(keyObject) && (!(0, ed25519_1.isValidEd25519Key)(keyObject) || !(0, ed25519_1.isValidEd25519Signature)(signature))) return !1;
@@ -11522,17 +11382,16 @@ var require_envelope = __commonJSMin(((exports) => {
 		} catch {
 			return !1;
 		}
-	}
-	function bufferEqual(a, b) {
+	}, exports.bufferEqual = function(a, b) {
 		try {
 			return crypto_1.default.timingSafeEqual(a, b);
 		} catch {
 			return !1;
 		}
-	}
+	};
+	let crypto_1 = __importDefault(require("crypto")), ed25519_1 = require_ed25519();
 })), require_dsse$3 = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.preAuthEncoding = preAuthEncoding;
-	function preAuthEncoding(payloadType, payload) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.preAuthEncoding = function(payloadType, payload) {
 		let typeBytes = Buffer.from(payloadType, "utf-8");
 		return Buffer.concat([
 			Buffer.from(`DSSEv1 ${typeBytes.length} `, "ascii"),
@@ -11540,16 +11399,14 @@ var require_envelope = __commonJSMin(((exports) => {
 			Buffer.from(` ${payload.length} `, "ascii"),
 			payload
 		]);
-	}
+	};
 })), require_encoding = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.base64Encode = base64Encode, exports.base64Decode = base64Decode;
-	let BASE64_ENCODING = "base64", UTF8_ENCODING = "utf-8";
-	function base64Encode(str) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.base64Encode = function(str) {
 		return Buffer.from(str, UTF8_ENCODING).toString(BASE64_ENCODING);
-	}
-	function base64Decode(str) {
+	}, exports.base64Decode = function(str) {
 		return Buffer.from(str, BASE64_ENCODING).toString(UTF8_ENCODING);
-	}
+	};
+	let BASE64_ENCODING = "base64", UTF8_ENCODING = "utf-8";
 })), require_json = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.canonicalize = canonicalize;
 	function canonicalize(object) {
@@ -11571,22 +11428,20 @@ var require_envelope = __commonJSMin(((exports) => {
 		return buffer;
 	}
 })), require_pem = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.toDER = toDER, exports.fromDER = fromDER;
-	let PEM_HEADER = /-----BEGIN (.*)-----/, PEM_FOOTER = /-----END (.*)-----/;
-	function toDER(certificate) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.toDER = function(certificate) {
 		let der = "";
 		return certificate.split("\n").forEach((line) => {
 			line.match(PEM_HEADER) || line.match(PEM_FOOTER) || (der += line);
 		}), Buffer.from(der, "base64");
-	}
-	function fromDER(certificate, type = "CERTIFICATE") {
+	}, exports.fromDER = function(certificate, type = "CERTIFICATE") {
 		let lines = certificate.toString("base64").match(/.{1,64}/g) || "";
 		return [
 			`-----BEGIN ${type}-----`,
 			...lines,
 			`-----END ${type}-----`
 		].join("\n").concat("\n");
-	}
+	};
+	let PEM_HEADER = /-----BEGIN (.*)-----/, PEM_FOOTER = /-----END (.*)-----/;
 })), require_oid = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.SHA2_HASH_ALGOS = exports.RSA_SIGNATURE_ALGOS = exports.ECDSA_SIGNATURE_ALGOS = void 0, exports.ECDSA_SIGNATURE_ALGOS = {
 		"1.2.840.10045.4.3.1": "sha224",
@@ -12305,9 +12160,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 	};
 })), require_bundle = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.toSignedEntity = toSignedEntity, exports.signatureContent = signatureContent;
-	let core_1 = require_dist$1(), dsse_1 = require_dsse$2(), message_1 = require_message();
-	function toSignedEntity(bundle, artifact) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.toSignedEntity = function(bundle, artifact) {
 		let { tlogEntries, timestampVerificationData } = bundle.verificationMaterial, timestamps = [];
 		for (let entry of tlogEntries) entry.integratedTime && entry.integratedTime !== "0" && timestamps.push({
 			$case: "transparency-log",
@@ -12323,7 +12176,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			tlogEntries,
 			timestamps
 		};
-	}
+	}, exports.signatureContent = signatureContent;
+	let core_1 = require_dist$1(), dsse_1 = require_dsse$2(), message_1 = require_message();
 	function signatureContent(bundle, artifact) {
 		switch (bundle.content.$case) {
 			case "dsseEnvelope": return new dsse_1.DSSESignatureContent(bundle.content.dsseEnvelope);
@@ -12357,15 +12211,22 @@ var require_envelope = __commonJSMin(((exports) => {
 	};
 	exports.VerificationError = class extends BaseError {}, exports.PolicyError = class extends BaseError {};
 })), require_filter = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.filterCertAuthorities = filterCertAuthorities, exports.filterTLogAuthorities = filterTLogAuthorities;
-	function filterCertAuthorities(certAuthorities, timestamp) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.filterCertAuthorities = function(certAuthorities, timestamp) {
 		return certAuthorities.filter((ca) => ca.validFor.start <= timestamp && ca.validFor.end >= timestamp);
-	}
-	function filterTLogAuthorities(tlogAuthorities, criteria) {
+	}, exports.filterTLogAuthorities = function(tlogAuthorities, criteria) {
 		return tlogAuthorities.filter((tlog) => criteria.logID && !tlog.logID.equals(criteria.logID) ? !1 : tlog.validFor.start <= criteria.targetDate && criteria.targetDate <= tlog.validFor.end);
-	}
+	};
 })), require_trust = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.filterTLogAuthorities = exports.filterCertAuthorities = void 0, exports.toTrustMaterial = toTrustMaterial;
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.filterTLogAuthorities = exports.filterCertAuthorities = void 0, exports.toTrustMaterial = function(root, keys) {
+		let keyFinder = typeof keys == "function" ? keys : keyLocator(keys);
+		return {
+			certificateAuthorities: root.certificateAuthorities.map(createCertAuthority),
+			timestampAuthorities: root.timestampAuthorities.map(createCertAuthority),
+			tlogs: root.tlogs.map(createTLogAuthority),
+			ctlogs: root.ctlogs.map(createTLogAuthority),
+			publicKey: keyFinder
+		};
+	};
 	let core_1 = require_dist$1(), protobuf_specs_1 = require_dist$6(), error_1 = require_error(), BEGINNING_OF_TIME = new Date(0), END_OF_TIME = new Date(864e13);
 	var filter_1 = require_filter();
 	Object.defineProperty(exports, "filterCertAuthorities", {
@@ -12379,16 +12240,6 @@ var require_envelope = __commonJSMin(((exports) => {
 			return filter_1.filterTLogAuthorities;
 		}
 	});
-	function toTrustMaterial(root, keys) {
-		let keyFinder = typeof keys == "function" ? keys : keyLocator(keys);
-		return {
-			certificateAuthorities: root.certificateAuthorities.map(createCertAuthority),
-			timestampAuthorities: root.timestampAuthorities.map(createCertAuthority),
-			tlogs: root.tlogs.map(createTLogAuthority),
-			ctlogs: root.ctlogs.map(createTLogAuthority),
-			publicKey: keyFinder
-		};
-	}
 	function createTLogAuthority(tlogInstance) {
 		let keyDetails = tlogInstance.publicKey.keyDetails, keyType = keyDetails === protobuf_specs_1.PublicKeyDetails.PKCS1_RSA_PKCS1V5 || keyDetails === protobuf_specs_1.PublicKeyDetails.PKIX_RSA_PKCS1V5 || keyDetails === protobuf_specs_1.PublicKeyDetails.PKIX_RSA_PKCS1V15_2048_SHA256 || keyDetails === protobuf_specs_1.PublicKeyDetails.PKIX_RSA_PKCS1V15_3072_SHA256 || keyDetails === protobuf_specs_1.PublicKeyDetails.PKIX_RSA_PKCS1V15_4096_SHA256 ? "pkcs1" : "spki";
 		return {
@@ -12425,16 +12276,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		};
 	}
 })), require_certificate = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.CertificateChainVerifier = void 0, exports.verifySigningCertificateProfile = verifySigningCertificateProfile, exports.verifyCertificateChain = verifyCertificateChain;
-	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust(), EXTENSION_OID_EXTENDED_KEY_USAGE = "2.5.29.37", EKU_OID_CODE_SIGNING = "1.3.6.1.5.5.7.3.3", SUPPORTED_CRITICAL_EXTENSIONS = new Set([
-		"2.5.29.14",
-		"2.5.29.15",
-		"2.5.29.17",
-		"2.5.29.19",
-		EXTENSION_OID_EXTENDED_KEY_USAGE,
-		core_1.EXTENSION_OID_SCT
-	]);
-	function verifySigningCertificateProfile(leaf) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.CertificateChainVerifier = void 0, exports.verifySigningCertificateProfile = function(leaf) {
 		if (!leaf.extKeyUsage?.digitalSignature) throw new error_1.VerificationError({
 			code: "CERTIFICATE_ERROR",
 			message: "signing certificate is missing digitalSignature key usage"
@@ -12443,8 +12285,7 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "CERTIFICATE_ERROR",
 			message: "signing certificate is missing codeSigning extended key usage"
 		});
-	}
-	function verifyCertificateChain(timestamp, leaf, certificateAuthorities, purpose) {
+	}, exports.verifyCertificateChain = function(timestamp, leaf, certificateAuthorities, purpose) {
 		let cas = (0, trust_1.filterCertAuthorities)(certificateAuthorities, timestamp), error;
 		for (let ca of cas) try {
 			return new CertificateChainVerifier({
@@ -12461,7 +12302,15 @@ var require_envelope = __commonJSMin(((exports) => {
 			message: "Failed to verify certificate chain",
 			cause: error
 		});
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust(), EXTENSION_OID_EXTENDED_KEY_USAGE = "2.5.29.37", EKU_OID_CODE_SIGNING = "1.3.6.1.5.5.7.3.3", SUPPORTED_CRITICAL_EXTENSIONS = new Set([
+		"2.5.29.14",
+		"2.5.29.15",
+		"2.5.29.17",
+		"2.5.29.19",
+		EXTENSION_OID_EXTENDED_KEY_USAGE,
+		core_1.EXTENSION_OID_SCT
+	]);
 	var CertificateChainVerifier = class {
 		untrustedCert;
 		trustedCerts;
@@ -12481,7 +12330,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		}
 		sort() {
 			let leafCert = this.untrustedCert, paths = this.buildPaths(leafCert);
-			if (paths = paths.filter((path) => path.some((cert) => this.trustedCerts.includes(cert))), paths.length === 0) throw new error_1.VerificationError({
+			if ((paths = paths.filter((path) => path.some((cert) => this.trustedCerts.includes(cert)))).length === 0) throw new error_1.VerificationError({
 				code: "CERTIFICATE_ERROR",
 				message: "no trusted certificate path found"
 			});
@@ -12599,9 +12448,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		return certs;
 	}
 })), require_sct = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifySCTs = verifySCTs;
-	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust();
-	function verifySCTs(cert, issuer, ctlogs) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifySCTs = function(cert, issuer, ctlogs) {
 		let extSCT, clone = cert.clone();
 		for (let i = 0; i < clone.extensions.length; i++) {
 			let ext = clone.extensions[i];
@@ -12624,11 +12471,10 @@ var require_envelope = __commonJSMin(((exports) => {
 			});
 			return sct.logID;
 		});
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust();
 })), require_key$1 = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyPublicKey = verifyPublicKey, exports.verifyCertificate = verifyCertificate;
-	let core_1 = require_dist$1(), error_1 = require_error(), certificate_1 = require_certificate(), sct_1 = require_sct();
-	function verifyPublicKey(hint, timestamps, trustMaterial) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyPublicKey = function(hint, timestamps, trustMaterial) {
 		let key = trustMaterial.publicKey(hint);
 		return timestamps.forEach((timestamp) => {
 			if (!key.validFor(timestamp)) throw new error_1.VerificationError({
@@ -12636,8 +12482,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				message: `Public key is not valid for timestamp: ${timestamp.toISOString()}`
 			});
 		}), { key: key.publicKey };
-	}
-	function verifyCertificate(leaf, timestamps, trustMaterial) {
+	}, exports.verifyCertificate = function(leaf, timestamps, trustMaterial) {
 		(0, certificate_1.verifySigningCertificateProfile)(leaf);
 		let path = [];
 		return timestamps.forEach((timestamp) => {
@@ -12646,7 +12491,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			scts: (0, sct_1.verifySCTs)(path[0], path[1], trustMaterial.ctlogs),
 			signer: getSigner(path[0])
 		};
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), certificate_1 = require_certificate(), sct_1 = require_sct();
 	function getSigner(cert) {
 		let issuer, issuerExtension = cert.extension("1.3.6.1.4.1.57264.1.8");
 		issuer = issuerExtension ? issuerExtension.valueObj.subs?.[0]?.value.toString("ascii") : cert.extension("1.3.6.1.4.1.57264.1.1")?.value.toString("ascii");
@@ -12664,22 +12510,18 @@ var require_envelope = __commonJSMin(((exports) => {
 		};
 	}
 })), require_policy = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifySubjectAlternativeName = verifySubjectAlternativeName, exports.verifyExtensions = verifyExtensions, exports.verifyOIDs = verifyOIDs;
-	let error_1 = require_error();
-	function verifySubjectAlternativeName(policyIdentity, signerIdentity) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifySubjectAlternativeName = function(policyIdentity, signerIdentity) {
 		if (signerIdentity === void 0 || !signerIdentity.match(policyIdentity)) throw new error_1.PolicyError({
 			code: "UNTRUSTED_SIGNER_ERROR",
 			message: `certificate identity error - expected ${policyIdentity}, got ${signerIdentity}`
 		});
-	}
-	function verifyExtensions(policyExtensions, signerExtensions = {}) {
+	}, exports.verifyExtensions = function(policyExtensions, signerExtensions = {}) {
 		let key;
 		for (key in policyExtensions) if (signerExtensions[key] !== policyExtensions[key]) throw new error_1.PolicyError({
 			code: "UNTRUSTED_SIGNER_ERROR",
 			message: `invalid certificate extension - expected ${key}=${policyExtensions[key]}, got ${key}=${signerExtensions[key]}`
 		});
-	}
-	function verifyOIDs(policyOIDs, signerOIDs = []) {
+	}, exports.verifyOIDs = function(policyOIDs, signerOIDs = []) {
 		for (let policyOID of policyOIDs) if (!signerOIDs.find((signerOID) => oidEquals(policyOID.oid?.id, signerOID.oid?.id) && (policyOID.value.equals(signerOID.value) || isFulcioV2OID(policyOID.oid?.id) && encodeUTF8String(policyOID.value).equals(signerOID.value)))) {
 			let oid = policyOID.oid?.id.join(".") ?? "<unknown>";
 			throw new error_1.PolicyError({
@@ -12687,7 +12529,8 @@ var require_envelope = __commonJSMin(((exports) => {
 				message: `invalid certificate extension - missing OID ${oid}`
 			});
 		}
-	}
+	};
+	let error_1 = require_error();
 	function isFulcioV2OID(oid) {
 		let prefix = [
 			1,
@@ -12715,9 +12558,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		return a === void 0 || b === void 0 ? !1 : a.length === b.length && a.every((v, i) => v === b[i]);
 	}
 })), require_tsa = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyRFC3161Timestamp = verifyRFC3161Timestamp;
-	let core_1 = require_dist$1(), error_1 = require_error(), certificate_1 = require_certificate(), trust_1 = require_trust();
-	function verifyRFC3161Timestamp(timestamp, data, timestampAuthorities) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyRFC3161Timestamp = function(timestamp, data, timestampAuthorities) {
 		let signingTime = timestamp.signingTime;
 		timestampAuthorities = (0, trust_1.filterCertAuthorities)(timestampAuthorities, signingTime), timestampAuthorities = filterCAsBySerialAndIssuer(timestampAuthorities, {
 			serialNumber: timestamp.signerSerialNumber,
@@ -12735,7 +12576,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			message: "timestamp could not be verified"
 		});
 		return verified;
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), certificate_1 = require_certificate(), trust_1 = require_trust();
 	function verifyTimestampForCA(timestamp, data, ca) {
 		let [leaf, ...cas] = ca.certChain, signingKey = core_1.crypto.createPublicKey(leaf.publicKey), signingTime = timestamp.signingTime;
 		try {
@@ -12757,22 +12599,20 @@ var require_envelope = __commonJSMin(((exports) => {
 		return timestampAuthorities.filter((ca) => ca.certChain.length > 0 && core_1.crypto.bufferEqual(ca.certChain[0].serialNumber, criteria.serialNumber) && core_1.crypto.bufferEqual(ca.certChain[0].issuer, criteria.issuer));
 	}
 })), require_timestamp = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.getTSATimestamp = getTSATimestamp, exports.getTLogTimestamp = getTLogTimestamp;
-	let tsa_1 = require_tsa();
-	function getTSATimestamp(timestamp, data, timestampAuthorities) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.getTSATimestamp = function(timestamp, data, timestampAuthorities) {
 		return {
 			type: "timestamp-authority",
 			uri: (0, tsa_1.verifyRFC3161Timestamp)(timestamp, data, timestampAuthorities).uri || "",
 			timestamp: timestamp.signingTime
 		};
-	}
-	function getTLogTimestamp(entry) {
+	}, exports.getTLogTimestamp = function(entry) {
 		if (entry.inclusionPromise) return {
 			type: "transparency-log",
 			logID: entry.logId.keyId,
 			timestamp: new Date(Number(entry.integratedTime) * 1e3)
 		};
-	}
+	};
+	let tsa_1 = require_tsa();
 })), require_verifier$1 = __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.Signature = exports.Verifier = exports.PublicKey = void 0;
 	let sigstore_common_1 = require_sigstore_common();
@@ -12950,25 +12790,12 @@ var require_envelope = __commonJSMin(((exports) => {
 	};
 	Object.defineProperty(exports, "__esModule", { value: !0 }), __exportStar(require_dsse$1(), exports), __exportStar(require_entry(), exports), __exportStar(require_hashedrekord$1(), exports), __exportStar(require_verifier$1(), exports);
 })), require_key = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogKey = verifyTLogKey, exports.rekorV1KeyToDER = rekorV1KeyToDER, exports.rekorV2VerifierToDER = rekorV2VerifierToDER;
-	let core_1 = require_dist$1(), error_1 = require_error(), PEM_BLOCK = /[\r\n]*-----BEGIN ([A-Z0-9 ]+)-----\r?\n((?:[A-Za-z0-9+/=]+\r?\n)+)-----END \1-----/y;
-	function verifyTLogKey(entryKey, signingKey) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogKey = function(entryKey, signingKey) {
 		if (!entryKey || !compareKey(entryKey, signingKey)) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: "key mismatch"
 		});
-	}
-	function compareKey(entryKey, signingKey) {
-		switch (signingKey.$case) {
-			case "certificate": return core_1.crypto.bufferEqual(entryKey, signingKey.certificate.root.toDER());
-			case "public-key": try {
-				return core_1.crypto.createPublicKey(entryKey).equals(signingKey.key);
-			} catch {
-				return !1;
-			}
-		}
-	}
-	function rekorV1KeyToDER(value) {
+	}, exports.rekorV1KeyToDER = function(value) {
 		if (!value) return;
 		let text = Buffer.from(value, "base64").toString("utf8").trimEnd(), blocks = [];
 		for (PEM_BLOCK.lastIndex = 0; PEM_BLOCK.lastIndex < text.length;) {
@@ -12980,26 +12807,31 @@ var require_envelope = __commonJSMin(((exports) => {
 			});
 		}
 		if (!(blocks.length === 0 || blocks.length > 1 && blocks.some((b) => b.type !== "CERTIFICATE"))) return blocks[0].der;
-	}
-	function rekorV2VerifierToDER(verifier) {
+	}, exports.rekorV2VerifierToDER = function(verifier) {
 		switch (verifier?.verifier?.$case) {
 			case "publicKey": return verifier.verifier.publicKey.rawBytes;
 			case "x509Certificate": return verifier.verifier.x509Certificate.rawBytes;
-			default: return;
+		}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), PEM_BLOCK = /[\r\n]*-----BEGIN ([A-Z0-9 ]+)-----\r?\n((?:[A-Za-z0-9+/=]+\r?\n)+)-----END \1-----/y;
+	function compareKey(entryKey, signingKey) {
+		switch (signingKey.$case) {
+			case "certificate": return core_1.crypto.bufferEqual(entryKey, signingKey.certificate.root.toDER());
+			case "public-key": try {
+				return core_1.crypto.createPublicKey(entryKey).equals(signingKey.key);
+			} catch {
+				return !1;
+			}
 		}
 	}
 })), require_dsse = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.DSSE_API_VERSION_V1 = void 0, exports.verifyDSSETLogBody = verifyDSSETLogBody, exports.verifyDSSETLogBodyV2 = verifyDSSETLogBodyV2;
-	let error_1 = require_error(), key_1 = require_key();
-	exports.DSSE_API_VERSION_V1 = "0.0.1";
-	function verifyDSSETLogBody(tlogEntry, content, signingKey) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.DSSE_API_VERSION_V1 = void 0, exports.verifyDSSETLogBody = function(tlogEntry, content, signingKey) {
 		if (tlogEntry.apiVersion === exports.DSSE_API_VERSION_V1) return verifyDSSE001TLogBody(tlogEntry, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported dsse version: ${tlogEntry.apiVersion}`
 		});
-	}
-	function verifyDSSETLogBodyV2(tlogEntry, content, signingKey) {
+	}, exports.verifyDSSETLogBodyV2 = function(tlogEntry, content, signingKey) {
 		let spec = tlogEntry.spec?.spec;
 		if (!spec) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
@@ -13010,7 +12842,9 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported version: ${spec.$case}`
 		});
-	}
+	};
+	let error_1 = require_error(), key_1 = require_key();
+	exports.DSSE_API_VERSION_V1 = "0.0.1";
 	function verifyDSSE001TLogBody(tlogEntry, content, signingKey) {
 		if (tlogEntry.spec.signatures?.length !== 1) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
@@ -13046,17 +12880,13 @@ var require_envelope = __commonJSMin(((exports) => {
 		(0, key_1.verifyTLogKey)((0, key_1.rekorV2VerifierToDER)(spec.signatures[0].verifier), signingKey);
 	}
 })), require_hashedrekord = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.HASHEDREKORD_API_VERSION_V1 = void 0, exports.verifyHashedRekordTLogBody = verifyHashedRekordTLogBody, exports.verifyHashedRekordTLogBodyV2 = verifyHashedRekordTLogBodyV2;
-	let error_1 = require_error(), key_1 = require_key();
-	exports.HASHEDREKORD_API_VERSION_V1 = "0.0.1";
-	function verifyHashedRekordTLogBody(tlogEntry, content, signingKey) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.HASHEDREKORD_API_VERSION_V1 = void 0, exports.verifyHashedRekordTLogBody = function(tlogEntry, content, signingKey) {
 		if (tlogEntry.apiVersion === exports.HASHEDREKORD_API_VERSION_V1) return verifyHashedrekord001TLogBody(tlogEntry, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported hashedrekord version: ${tlogEntry.apiVersion}`
 		});
-	}
-	function verifyHashedRekordTLogBodyV2(tlogEntry, content, signingKey) {
+	}, exports.verifyHashedRekordTLogBodyV2 = function(tlogEntry, content, signingKey) {
 		let spec = tlogEntry.spec?.spec;
 		if (!spec) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
@@ -13067,7 +12897,9 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported version: ${spec.$case}`
 		});
-	}
+	};
+	let error_1 = require_error(), key_1 = require_key();
+	exports.HASHEDREKORD_API_VERSION_V1 = "0.0.1";
 	function verifyHashedrekord001TLogBody(tlogEntry, content, signingKey) {
 		let tlogSig = tlogEntry.spec.signature.content || "";
 		if (!content.compareSignature(Buffer.from(tlogSig, "base64"))) throw new error_1.VerificationError({
@@ -13095,15 +12927,14 @@ var require_envelope = __commonJSMin(((exports) => {
 		(0, key_1.verifyTLogKey)((0, key_1.rekorV2VerifierToDER)(spec.signature?.verifier), signingKey);
 	}
 })), require_intoto = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyIntotoTLogBody = verifyIntotoTLogBody;
-	let error_1 = require_error(), key_1 = require_key();
-	function verifyIntotoTLogBody(tlogEntry, content, signingKey) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyIntotoTLogBody = function(tlogEntry, content, signingKey) {
 		if (tlogEntry.apiVersion === "0.0.2") return verifyIntoto002TLogBody(tlogEntry, content, signingKey);
 		throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
 			message: `unsupported intoto version: ${tlogEntry.apiVersion}`
 		});
-	}
+	};
+	let error_1 = require_error(), key_1 = require_key();
 	function verifyIntoto002TLogBody(tlogEntry, content, signingKey) {
 		if (tlogEntry.spec.content.envelope.signatures?.length !== 1) throw new error_1.VerificationError({
 			code: "TLOG_BODY_ERROR",
@@ -13125,16 +12956,15 @@ var require_envelope = __commonJSMin(((exports) => {
 		return Buffer.from(str, "base64").toString("utf-8");
 	}
 })), require_checkpoint = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.LogCheckpoint = void 0, exports.verifyCheckpoint = verifyCheckpoint;
-	let core_1 = require_dist$1(), error_1 = require_error(), SIGNATURE_REGEX = /\u2014 (\S+) (\S+)\n/g;
-	function verifyCheckpoint(entry, tlogs) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.LogCheckpoint = void 0, exports.verifyCheckpoint = function(entry, tlogs) {
 		let inclusionProof = entry.inclusionProof, signedNote = SignedNote.fromString(inclusionProof.checkpoint.envelope), checkpoint = LogCheckpoint.fromString(signedNote.note);
 		if (!verifySignedNote(signedNote, tlogs)) throw new error_1.VerificationError({
 			code: "TLOG_INCLUSION_PROOF_ERROR",
 			message: "invalid checkpoint signature"
 		});
 		return checkpoint;
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), SIGNATURE_REGEX = /\u2014 (\S+) (\S+)\n/g;
 	function verifySignedNote(signedNote, tlogs) {
 		let data = Buffer.from(signedNote.note, "utf-8"), checked = new Set();
 		for (let signature of signedNote.signatures) {
@@ -13209,9 +13039,7 @@ var require_envelope = __commonJSMin(((exports) => {
 	};
 	exports.LogCheckpoint = LogCheckpoint;
 })), require_merkle = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyMerkleInclusion = verifyMerkleInclusion;
-	let core_1 = require_dist$1(), error_1 = require_error(), RFC6962_LEAF_HASH_PREFIX = Buffer.from([0]), RFC6962_NODE_HASH_PREFIX = Buffer.from([1]);
-	function verifyMerkleInclusion(entry, checkpoint) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyMerkleInclusion = function(entry, checkpoint) {
 		let inclusionProof = entry.inclusionProof, logIndex;
 		try {
 			logIndex = BigInt(inclusionProof.logIndex);
@@ -13236,7 +13064,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_INCLUSION_PROOF_ERROR",
 			message: "calculated root hash does not match inclusion proof"
 		});
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), RFC6962_LEAF_HASH_PREFIX = Buffer.from([0]), RFC6962_NODE_HASH_PREFIX = Buffer.from([1]);
 	function decompInclProof(index, size) {
 		let inner = innerProofSize(index, size);
 		return {
@@ -13266,9 +13095,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		return core_1.crypto.digest("sha256", RFC6962_LEAF_HASH_PREFIX, leaf);
 	}
 })), require_set = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogSET = verifyTLogSET;
-	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust();
-	function verifyTLogSET(entry, tlogs) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogSET = function(entry, tlogs) {
 		if (!(0, trust_1.filterTLogAuthorities)(tlogs, {
 			logID: entry.logId.keyId,
 			targetDate: new Date(Number(entry.integratedTime) * 1e3)
@@ -13279,7 +13106,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_INCLUSION_PROMISE_ERROR",
 			message: "inclusion promise could not be verified"
 		});
-	}
+	};
+	let core_1 = require_dist$1(), error_1 = require_error(), trust_1 = require_trust();
 	function toVerificationPayload(entry) {
 		let { integratedTime, logIndex, logId, canonicalizedBody } = entry;
 		return {
@@ -13290,9 +13118,7 @@ var require_envelope = __commonJSMin(((exports) => {
 		};
 	}
 })), require_tlog = __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogBody = verifyTLogBody, exports.verifyTLogInclusion = verifyTLogInclusion;
-	let v2_1 = require_v2(), error_1 = require_error(), dsse_1 = require_dsse(), hashedrekord_1 = require_hashedrekord(), intoto_1 = require_intoto(), checkpoint_1 = require_checkpoint(), merkle_1 = require_merkle(), set_1 = require_set();
-	function verifyTLogBody(entry, sigContent, signingKey) {
+	Object.defineProperty(exports, "__esModule", { value: !0 }), exports.verifyTLogBody = function(entry, sigContent, signingKey) {
 		let { kind, version } = entry.kindVersion, body;
 		try {
 			body = JSON.parse(entry.canonicalizedBody.toString("utf8"));
@@ -13325,8 +13151,7 @@ var require_envelope = __commonJSMin(((exports) => {
 				message: `unsupported kind: ${kind}`
 			});
 		}
-	}
-	function verifyTLogInclusion(entry, tlogAuthorities) {
+	}, exports.verifyTLogInclusion = function(entry, tlogAuthorities) {
 		let inclusionVerified = !1;
 		if (isTLogEntryWithInclusionPromise(entry) && ((0, set_1.verifyTLogSET)(entry, tlogAuthorities), inclusionVerified = !0), isTLogEntryWithInclusionProof(entry)) {
 			let matchingAuthorities = tlogAuthorities.filter((tlog) => tlog.logID.equals(entry.logId.keyId)), checkpoint = (0, checkpoint_1.verifyCheckpoint)(entry, matchingAuthorities);
@@ -13336,7 +13161,8 @@ var require_envelope = __commonJSMin(((exports) => {
 			code: "TLOG_MISSING_INCLUSION_ERROR",
 			message: "inclusion could not be verified"
 		});
-	}
+	};
+	let v2_1 = require_v2(), error_1 = require_error(), dsse_1 = require_dsse(), hashedrekord_1 = require_hashedrekord(), intoto_1 = require_intoto(), checkpoint_1 = require_checkpoint(), merkle_1 = require_merkle(), set_1 = require_set();
 	function isTLogEntryWithInclusionPromise(entry) {
 		return entry.inclusionPromise !== void 0;
 	}
@@ -13387,7 +13213,6 @@ var require_envelope = __commonJSMin(((exports) => {
 				case "transparency-log": {
 					let result = (0, timestamp_1.getTLogTimestamp)(timestamp.tlogEntry);
 					result && timestamps.push(result);
-					break;
 				}
 			}
 			if (containsDupes(timestamps)) throw new error_1.VerificationError({
@@ -13536,7 +13361,6 @@ async function verifyBundle(bundleJson, options, expectedDigest) {
 	}
 	assertSignedDigest(bundle.content.dsseEnvelope, expectedDigest);
 }
-// src/core/lib/provenance/verify-policy.ts
 const SHA_REF = /^[0-9a-f]{40}$/i, RELEASE_REF = /^v(\d+(?:\.\d+(?:\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)?)?)$/, RELEASE_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/, escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), caseInsensitive = (s) => escapeRegex(s).replace(/[A-Za-z]/g, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
 function releaseTarget({ actionRef, actionVersion }) {
 	if (actionVersion.length > 100 || !RELEASE_VERSION.test(actionVersion)) throw new VerifyImageError(`This build has no release version (package.json version ${JSON.stringify(actionVersion)}).`, "VERIFY_FAILED");
@@ -13594,16 +13418,6 @@ function requireDigest(digest, actionRef) {
 	if (digest === null) throw new ProvenanceError(`Cannot verify image provenance for ref: ${JSON.stringify(actionRef)}. Pin the action to a version tag (e.g. @v2.1.0) or a commit SHA.`, "UNVERIFIABLE_REF");
 	return digest;
 }
-async function verifyImageDigestOrThrow(options) {
-	let { actionRef } = options, digest;
-	try {
-		digest = await verifyImageDigest(options);
-	} catch (e) {
-		throw toProvenanceError(e);
-	}
-	return requireDigest(digest, actionRef);
-}
-// src/report/report-source.ts
 const BUILDER_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/;
 function resolveBuilderName(value) {
 	if (value === "") return "buildcage";
@@ -13673,7 +13487,6 @@ function describeContainerStartFailure(state, { role, containerName }) {
 }
 // src/lib/errors.ts
 var SetupError = class extends ActionError {};
-// src/lib/builder-diagnostics.ts
 const captureDockerViaExec = (args, env) => (0, node_child_process.execFileSync)("docker", args, {
 	encoding: "utf8",
 	env,
@@ -13688,17 +13501,6 @@ const captureDockerViaExec = (args, env) => (0, node_child_process.execFileSync)
 		env
 	});
 };
-function builderStartError(e, { composeFiles, projectName, builderName, composeEnv }, deps = {}) {
-	let state = readBuilderState(builderName, composeEnv, deps);
-	return state ? (printBuilderLog({
-		composeFiles,
-		projectName,
-		composeEnv
-	}, deps), new SetupError(describeContainerStartFailure(state, {
-		role: "builder",
-		containerName: builderName
-	}), "BUILDER_NOT_READY")) : new SetupError(describeDockerFailure(e, { operation: "docker compose up" }), "DOCKER_UNAVAILABLE");
-}
 function readBuilderState(builderName, composeEnv, { captureDocker = captureDockerViaExec }) {
 	try {
 		return parseContainerState(captureDocker(buildDockerInspectStateArgs(builderName), composeEnv));
@@ -13764,38 +13566,111 @@ function resolveProxyEngine(input) {
 function readBuilderName(getInput$3 = getInput) {
 	return resolveBuilderName(getInput$3("builder-name"));
 }
-function readSetupInputs(getInput$2 = getInput) {
-	let proxyEngine = resolveProxyEngine(getInput$2("proxy-engine")), proxyMode = resolveProxyMode(getInput$2("proxy-mode")), failOnCaResidue = readBooleanInput("fail-on-ca-residue", !0, getInput$2);
-	return {
-		proxyEngine,
-		builderName: readBuilderName(getInput$2),
-		proxyMode,
-		failOnCaResidue,
-		...readRuleInputs(getInput$2)
-	};
-}
-// src/lib/local-image.ts
-async function readLocalImageOverride(env, log = console.log) {
-	return null;
-}
-// src/lib/post-cleanup.ts
+// src/lib/version.ts
 const realDeps = {
-	applyConfigFile,
-	readSetupInputs,
-	readLocalImageOverride,
-	verifyImageDigestOrThrow,
-	checkUrlAndTlsRuleSupport,
-	checkKnownBlockedUrlRuleSupport,
-	logRules,
+	applyConfigFile: function(env, inputs, baseDir) {
+		let { lists } = inputs, path = env[inputEnvName("config-file")]?.trim() ?? "";
+		if (!path) return;
+		refuseUntrustedEvent(env);
+		let full = resolveConfigPath(path, env, baseDir), text;
+		try {
+			text = (0, node_fs.readFileSync)(full, "utf8");
+		} catch (e) {
+			throw new ConfigFileError(`config-file ${JSON.stringify(path)} could not be read: ${errorMessage(e)}`, "CONFIG_FILE_PATH");
+		}
+		let values = parseConfig(text, path, inputs), ignored = [], origins = new Map();
+		for (let [name, { text: value, line }] of values) {
+			let envName = inputEnvName(name), inline = env[envName] ?? "";
+			if (lists.includes(name)) {
+				let joined = [inline, value].filter((v) => v.trim()).join("\n");
+				env[envName] = joined;
+				let before = joined.slice(0, joined.length - value.length);
+				value.trim() && origins.set(name, {
+					offset: before.split("\n").length - 1,
+					line
+				});
+			} else inline.trim() ? value.trim() && value.trim() !== inline.trim() && ignored.push(name) : (env[envName] = value, value.trim() && origins.set(name, {
+				offset: 0,
+				line
+			}));
+		}
+		return ignored.length ? {
+			path: full,
+			warning: `Ignored from config-file ${path}, set by the workflow: ${ignored.join(", ")}`,
+			origins
+		} : {
+			path: full,
+			origins
+		};
+	},
+	readSetupInputs: function(getInput$2 = getInput) {
+		let proxyEngine = resolveProxyEngine(getInput$2("proxy-engine")), proxyMode = resolveProxyMode(getInput$2("proxy-mode")), failOnCaResidue = readBooleanInput("fail-on-ca-residue", !0, getInput$2);
+		return {
+			proxyEngine,
+			builderName: readBuilderName(getInput$2),
+			proxyMode,
+			failOnCaResidue,
+			...readRuleInputs(getInput$2)
+		};
+	},
+	readLocalImageOverride: 
+	// src/lib/local-image.ts
+	async function(env, log = console.log) {
+		return null;
+	},
+	verifyImageDigestOrThrow: async function(options) {
+		let { actionRef } = options, digest;
+		try {
+			digest = await verifyImageDigest(options);
+		} catch (e) {
+			throw toProvenanceError(e);
+		}
+		return requireDigest(digest, actionRef);
+	},
+	checkUrlAndTlsRuleSupport: 
+	// src/core/lib/actions/engine-rule-support.ts
+	function({ proxyEngine, proxyMode, urlRules, tlsRules }, warn) {
+		if (proxyEngine === "inspect") return;
+		let unsupported = [];
+		if (urlRules.length > 0 && unsupported.push("allowed-url-rules"), tlsRules.length > 0 && unsupported.push("allowed-tls-rules"), unsupported.length === 0) return;
+		let list = unsupported.join(" and "), reason = `${list} ${unsupported.length > 1 ? "have" : "has"} no effect with proxy-engine: ${proxyEngine}, which only sees the host and port, never a method or a path.`;
+		if (proxyMode === "audit") warn(`${reason} They are ignored for this run. Switch to proxy-engine: inspect if you need to enforce a method or a path.`);
+		else throw new InvalidInputError(`${reason} In restrict mode that means ${list} would not actually be enforced, so the step would look protected but isn't. Switch to proxy-engine: inspect, or remove ${list} from your workflow.`, "INVALID_PROXY_ENGINE");
+	},
+	checkKnownBlockedUrlRuleSupport: function({ proxyEngine, proxyMode, knownBlockedUrlRules }, warn) {
+		if (proxyEngine === "inspect" || knownBlockedUrlRules.length === 0) return;
+		let reason = `known-blocked-rules contains URL rules (a method and a URL) that need proxy-engine: inspect, which alone sees a method or a path; proxy-engine: ${proxyEngine} sees only the host and port, so these rules match no blocked connection and acknowledge nothing.`;
+		if (proxyMode === "audit") warn(`${reason} They are ignored for this run. Drop the method to acknowledge the whole host, or switch to proxy-engine: inspect.`);
+		else throw new InvalidInputError(`${reason} Drop the method to acknowledge the whole host, or switch to proxy-engine: inspect.`, "INVALID_PROXY_ENGINE");
+	},
+	logRules: 
+	// src/core/lib/actions/log.ts
+	function(label, rules) {
+		console.log(`${label} rules:${rules.length === 0 ? " (none)" : ""}`);
+		for (let r of rules) console.log(`  ${r}`);
+	},
 	withLogGroup,
-	builderStartError,
+	builderStartError: function(e, { composeFiles, projectName, builderName, composeEnv }, deps = {}) {
+		let state = readBuilderState(builderName, composeEnv, deps);
+		return state ? (printBuilderLog({
+			composeFiles,
+			projectName,
+			composeEnv
+		}, deps), new SetupError(describeContainerStartFailure(state, {
+			role: "builder",
+			containerName: builderName
+		}), "BUILDER_NOT_READY")) : new SetupError(describeDockerFailure(e, { operation: "docker compose up" }), "DOCKER_UNAVAILABLE");
+	},
 	runDocker: (args, env) => {
 		(0, node_child_process.execFileSync)("docker", args, {
 			stdio: "inherit",
 			env
 		});
 	},
-	saveState,
+	saveState: function(name, value) {
+		if (process.env.GITHUB_STATE) return issueFileCommand("STATE", prepareKeyValueMessage(name, value));
+		issueCommand("save-state", { name }, toCommandValue(value));
+	},
 	setOutput,
 	log: console.log,
 	warn: annotate.warning
@@ -13810,7 +13685,8 @@ async function resolveVerifiedImage(options, { verifyImageDigestOrThrow, log }) 
 		pullPolicy: "always"
 	};
 }
-async function runSetupStep(env, overrides = {}) {
+// src/main.ts
+process.argv[1] && (0, node_fs.realpathSync)(process.argv[1]) === (0, node_url.fileURLToPath)(require("url").pathToFileURL(__filename).href) && async function(env, overrides = {}) {
 	let { applyConfigFile, readSetupInputs, readLocalImageOverride, verifyImageDigestOrThrow, checkUrlAndTlsRuleSupport, checkKnownBlockedUrlRuleSupport, logRules, withLogGroup, builderStartError, runDocker, saveState, setOutput, log, warn } = {
 		...realDeps,
 		...overrides
@@ -13883,6 +13759,8 @@ async function runSetupStep(env, overrides = {}) {
 			composeEnv
 		});
 	}
-}
-// src/main.ts
-process.argv[1] && (0, node_fs.realpathSync)(process.argv[1]) === (0, node_url.fileURLToPath)(require("url").pathToFileURL(__filename).href) && runSetupStep(process.env).catch(exitOnFatalError("setup"));
+}(process.env).catch(function(context) {
+	return (err) => {
+		err instanceof ActionError ? annotate.error(err.message) : annotate.error(`Unexpected error in ${context}: ${errorMessage(err)}`), process.exit(1);
+	};
+}("setup"));
